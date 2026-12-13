@@ -61,7 +61,9 @@ const coolingUntil = new Map<string, number>();
 
 async function callOnce(t: Target, messages: ChatMessage[], tools: ToolSpec[]): Promise<Completion> {
   const started = Date.now();
-  const body: Record<string, unknown> = { model: t.model, messages, temperature: 0.3, max_tokens: 400 };
+  // OpenAI's newer models take max_completion_tokens; Groq and Mistral still take max_tokens.
+  const limit = t.provider === "openai" ? { max_completion_tokens: 400 } : { max_tokens: 400 };
+  const body: Record<string, unknown> = { model: t.model, messages, temperature: 0.3, ...limit };
   if (tools.length) Object.assign(body, { tools, tool_choice: "auto" });
   if (t.model.startsWith("openai/gpt-oss")) body.reasoning_effort = "low";
   const res = await fetch(`${t.baseUrl}/chat/completions`, {
