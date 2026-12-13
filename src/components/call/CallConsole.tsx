@@ -33,6 +33,7 @@ export function CallConsole() {
   const [calc, setCalc] = useState<{ input: PrequalInput; result: PrequalResult & { calc_id: string } } | null>(null);
   const [lead, setLead] = useState<string | null>(null);
   const [notice, setNotice] = useState<string | null>(null);
+  const [demoVoice, setDemoVoice] = useState(false);
   const audio = useRef<HTMLAudioElement | null>(null);
   const log = useRef<HTMLDivElement>(null);
   const callRef = useRef<string | null>(null);
@@ -142,13 +143,26 @@ export function CallConsole() {
     setPhase("idle");
   };
 
-  // Hook for the recorded demo: push an audio file through exactly the same speech-to-text path as the microphone.
+  // Hooks for the recorded demo: start a call without a microphone, and play an audio file aloud while it goes
+  // through exactly the same speech-to-text path as the microphone.
   useEffect(() => {
     (window as unknown as { __bt?: object }).__bt = {
-      sendAudio: async (url: string) => hear(await (await fetch(url)).blob()),
+      start: () => startCall(false),
+      sendAudio: async (url: string) => {
+        const blob = await (await fetch(url)).blob();
+        setPhase("listening");
+        setDemoVoice(true);
+        await new Promise<void>((resolve) => {
+          const a = new Audio(URL.createObjectURL(blob));
+          a.onended = () => resolve(); a.onerror = () => resolve();
+          a.play().catch(() => resolve());
+        });
+        setDemoVoice(false);
+        await hear(blob);
+      },
       say: (t: string) => send(t),
     };
-  }, [hear, send]);
+  }, [hear, send, startCall]);
 
   const busy = phase === "thinking" || phase === "transcribing" || phase === "starting";
   const r = calc?.result;
@@ -162,7 +176,7 @@ export function CallConsole() {
           <span className={`dot ${callId ? "live" : ""}`} />
           <span className="mono small">{callId ? `on call · ${callId.slice(5)}` : "not connected"}</span>
         </div>
-        <div className={`orb ${phase}`} style={{ ["--lvl" as string]: voice.level }}>
+        <div className={`orb ${phase} ${demoVoice ? "clip" : ""}`} style={{ ["--lvl" as string]: voice.level }}>
           <div className="orb-bars" aria-hidden="true">{Array.from({ length: 9 }, (_, i) => <i key={i} style={{ ["--k" as string]: Math.abs(4 - i) }} />)}</div>
           <span className="orb-label">{{ idle: callId ? "Your turn" : "Ready", starting: "Connecting", listening: "Listening", transcribing: "Hearing you", thinking: "Noor is thinking", speaking: "Noor is speaking" }[phase]}</span>
         </div>

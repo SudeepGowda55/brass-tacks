@@ -310,6 +310,7 @@ main { padding-top: 64px; }
 .orb-bars { display: flex; gap: 6px; align-items: center; height: 70px; }
 .orb-bars i { width: 8px; border-radius: 2px; background: var(--glass); height: 8px; transition: height .08s; opacity: .55; }
 .orb.listening .orb-bars i { height: calc(8px + (60px - var(--k) * 11px) * var(--lvl)); background: var(--gold); opacity: 1; }
+.orb.listening.clip .orb-bars i { animation: speak .7s ease-in-out infinite; animation-delay: calc(var(--k) * -90ms); background: var(--gold); opacity: 1; }
 .orb.speaking .orb-bars i { animation: speak .9s ease-in-out infinite; animation-delay: calc(var(--k) * -110ms); opacity: 1; }
 .orb.thinking .orb-bars i, .orb.transcribing .orb-bars i, .orb.starting .orb-bars i { animation: think 1.2s ease-in-out infinite; animation-delay: calc(var(--k) * 90ms); }
 @keyframes speak { 50% { height: calc(56px - var(--k) * 9px); } }
