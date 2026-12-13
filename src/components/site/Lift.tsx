@@ -51,18 +51,20 @@ export function LiftProvider({ children }: { children: ReactNode }) {
   useEffect(() => {
     gsap.set(root.current!.querySelector(".lift-door.l"), { xPercent: -101 });
     gsap.set(root.current!.querySelector(".lift-door.r"), { xPercent: 101 });
-    // Intercept plain same-origin links so every navigation rides the lift.
+    // Intercept plain same-origin links so every navigation rides the lift. Capture phase, so this runs before
+    // Next's <Link> handler (delegated at the React root) navigates on its own.
     const onClick = (e: MouseEvent) => {
-      if (e.defaultPrevented || e.button !== 0 || e.metaKey || e.ctrlKey || e.shiftKey || e.altKey) return;
+      if (e.button !== 0 || e.metaKey || e.ctrlKey || e.shiftKey || e.altKey) return;
       const a = (e.target as HTMLElement).closest("a");
       if (!a || a.target || a.hasAttribute("download")) return;
       const url = new URL(a.href, location.href);
       if (url.origin !== location.origin || !(url.pathname in FLOORS) || url.hash) return;
       e.preventDefault();
+      e.stopPropagation();
       go(url.pathname);
     };
-    document.addEventListener("click", onClick);
-    return () => document.removeEventListener("click", onClick);
+    document.addEventListener("click", onClick, true);
+    return () => document.removeEventListener("click", onClick, true);
   }, [go]);
 
   return (
