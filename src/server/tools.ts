@@ -1,0 +1,139 @@
+import { z } from "zod";
+import { prequalify, type PrequalResult } from "../core/calculator.ts";
+import { numbersSaid, ungroundedFields } from "../core/grounding.ts";
+import { RULES } from "../core/rules.ts";
+import type { ToolSpec } from "./llm.ts";
+import type { Store } from "./types.ts";
+
+export const prequalSchema = z.object({
+  residency: z.enum(["uae_national", "expat_resident", "non_resident"]),
+  employment: z.enum(["salaried", "self_employed"]).default("salaried"),
+  monthly_income: z.number().positive().describe("Gross monthly income in AED"),
+  monthly_debts: z.number().min(0).describe("Existing monthly debt payments in AED, 0 if none"),
+  property_price: z.number().positive().describe("Property price in AED"),
+  is_first_home: z.boolean(),
+  is_off_plan: z.boolean(),
+  age: z.number().int().min(18).max(90),
+  term_years: z.number().int().min(1).max(40).describe("Preferred loan term in years"),
+});
+
+export const callbackSchema = z.object({
+  calc_id: z.string(),
+  name: z.string().min(2).max(80),
+  phone: z.string().min(7).max(24),
+  preferred_time: z.string().min(2).max(60),
+  summary: z.string().min(10).max(600).describe("2-3 sentences for the consultant"),
+});
+
+const ruleIds = RULES.rules.map((r) => r.id) as [string, ...string[]];
+export const explainSchema = z.object({ rule_id: z.enum(ruleIds) });
+
+function spec(name: string, description: string, schema: z.ZodType): ToolSpec {
+  const { $schema: _drop, ...parameters } = z.toJSONSchema(schema, { io: "input" }) as Record<string, unknown>;
+  return { type: "function", function: { name, description, parameters } };
+}
+
+export const TOOL_SPECS: ToolSpec[] = [
+  spec("calculate_prequalification",
+    "Exact UAE mortgage pre-qualification (Central Bank rules). Call when all answers are known, and again if one changes.",
+    prequalSchema),
+  spec("book_callback",
+    "Book a human consultant callback after a calculation, once the buyer agreed and gave name, phone and time.",
+    callbackSchema),
+  spec("explain_rule", "Plain-English explanation of one rule from the rules file.", explainSchema),
+];
+
+/** What the model sees of a tool result: enough to speak from, without the full payload (tokens are scarce). */
+export function forModel(ev: ToolEvent): unknown {
+  if (ev.name !== "calculate_prequalification" || !ev.ok) return ev.result;
+  const r = ev.result as { calc_id: string } & PrequalResult;
+  const aed = (n: number) => `AED ${n.toLocaleString("en-US")}`;
+  return {
+    calc_id: r.calc_id,
+    verdict: r.verdict,
+    max_loan: aed(r.max_loan),
+    down_payment: aed(r.down_payment),
+    monthly_payment: aed(r.monthly_payment),
+    rate: `${r.rate_percent}%`,
+    term_years: r.term_years,
+    dbr_at_stress_rate: `${r.dbr_percent}%`,
+    stress_rate: `${r.stress_rate_percent}%`,
+    dbr_limit: `${r.dbr_limit_percent}%`,
+    binding_limit: r.binding_limit,
+    affordable_price: aed(r.affordable_price),
+    notes: r.notes.filter((n) => n.rule_id !== "down_payment_source").map((n) => n.text),
+  };
+}
+
+export interface ToolEvent {
+  name: string;
+  args: unknown;
+  result: unknown;
+  ok: boolean;
+}
+
+export function phoneDigitsOk(phone: string) {
+  const digits = phone.replace(/\D/g, "");
+  return digits.length >= 7 && digits.length <= 15;
+}
+
+export interface CallContext {
+  /** Everything the buyer has said on this call. */
+  buyerText: string;
+  /** Everything the agent has said (only used to accept a term the agent offered, e.g. "25 years"). */
+  agentText: string;
+}
+
+/** Runs one tool call for a call. Every number the agent can say comes out of here. */
+export async function runTool(store: Store, callId: string, name: string, rawArgs: string, ctx: CallContext): Promise<ToolEvent> {
+  let args: unknown;
+  try {
+    args = JSON.parse(rawArgs || "{}");
+  } catch {
+    return { name, args: rawArgs, result: { error: "arguments were not valid JSON" }, ok: false };
+  }
+  const fail = (error: string) => ({ name, args, result: { error }, ok: false });
+
+  if (name === "calculate_prequalification") {
+    const parsed = prequalSchema.safeParse(args);
+    if (!parsed.success) return fail(`invalid input: ${parsed.error.issues.map((i) => `${i.path.join(".")} ${i.message}`).join("; ")}`);
+    const { monthly_income, monthly_debts, property_price, age, term_years } = parsed.data;
+    const missing = ungroundedFields({ monthly_income, monthly_debts, property_price, age, term_years }, ctx.buyerText, {
+      monthly_debts: [0],
+      term_years: numbersSaid(ctx.agentText),
+    });
+    if (missing.length) {
+      return fail(`not calculated: the buyer has not said ${missing.join(", ")}. Ask for ${missing.length > 1 ? "them" : "it"} one at a time; never assume a value.`);
+    }
+    let result;
+    try {
+      result = prequalify(parsed.data);
+    } catch (e) {
+      return fail((e as Error).message);
+    }
+    const calc = await store.saveCalculation(callId, parsed.data, result);
+    return { name, args: parsed.data, ok: true, result: { calc_id: calc.id, ...result } };
+  }
+
+  if (name === "book_callback") {
+    const parsed = callbackSchema.safeParse(args);
+    if (!parsed.success) return fail(`invalid input: ${parsed.error.issues.map((i) => `${i.path.join(".")} ${i.message}`).join("; ")}`);
+    const calc = await store.getCalculation(parsed.data.calc_id);
+    if (!calc || calc.call_id !== callId) return fail("unknown calc_id for this call: run calculate_prequalification first");
+    if (!phoneDigitsOk(parsed.data.phone)) return fail("phone number should have 7 to 15 digits");
+    const { lead, created } = await store.createLead({
+      call_id: callId, calc_id: calc.id, name: parsed.data.name.trim(), phone: parsed.data.phone.trim(),
+      preferred_time: parsed.data.preferred_time.trim(), summary: parsed.data.summary.trim(), synthetic: false,
+    });
+    return { name, args: parsed.data, ok: true, result: { lead_id: lead.id, already_booked: !created, preferred_time: lead.preferred_time } };
+  }
+
+  if (name === "explain_rule") {
+    const parsed = explainSchema.safeParse(args);
+    if (!parsed.success) return fail(`unknown rule_id; valid ids: ${ruleIds.join(", ")}`);
+    const rule = RULES.rules.find((r) => r.id === parsed.data.rule_id)!;
+    return { name, args: parsed.data, ok: true, result: { ...rule, source: RULES.source.title } };
+  }
+
+  return fail(`unknown tool ${name}`);
+}
