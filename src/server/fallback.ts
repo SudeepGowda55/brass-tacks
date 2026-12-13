@@ -47,6 +47,42 @@ export function slotsAsked(text: string): Array<Slot | "name" | "phone" | "time"
   return asked;
 }
 
+const PHONE = /(?:\+\d{1,3}[\s-]?)?\b0?\d{2}[\s-]?\d{3}[\s-]?\d{4}\b/;
+
+/**
+ * Reads amounts clause by clause, so "40,000 a month, 2,000 a month on a card" fills income and debts,
+ * and "I'm 52 and I want 25 years" fills age and term. Phone numbers and "not 2.5" corrections are ignored.
+ */
+export function readNumbers(u: string, asked: string[], slots: Partial<PrequalInput>) {
+  const text = u.replace(new RegExp(PHONE.source, "g"), " ").replace(/\bnot\s+[\d.,]+\s*(million|k|thousand)?/gi, " ");
+  if (/\bno (debts?|loans?|credit cards?)\b|\bdebt[- ]free\b|\bnothing\b|\bnone\b|\bzero\b/i.test(text)) slots.monthly_debts = 0;
+  const clauses = text.split(/,(?!\d{3})|;|\.(?!\d)|\band\b|\bbut\b/i).map((c) => c.trim()).filter(Boolean);
+  const order = asked.filter((a) => ["monthly_income", "monthly_debts", "property_price", "age", "term_years"].includes(a));
+  for (const c of clauses) {
+    const nums = numbersSaid(c);
+    if (!nums.length) continue;
+    const v = Math.max(...nums);
+    const isTerm = /\byears?\b/i.test(c) && !/\bold\b/i.test(c);
+    if (/million|\bprice\b|apartment|villa|flat|townhouse|property|\bcosts?\b/i.test(c) || v >= 150_000) slots.property_price = v;
+    else if (/\b(car|loans?|debts?|cards?|pay(ing|ments?)?|instal+ments?|emi)\b/i.test(c) && v >= 100) slots.monthly_debts = v;
+    else if (/\b(earn|income|salary|make|paid)\b/i.test(c) && v >= 1000) slots.monthly_income = v;
+    else if (/\b(old|age)\b|\bi'?m\s+\d|\bi am\s+\d/i.test(c) && v >= 18 && v <= 90 && Number.isInteger(v)) slots.age = v;
+    else if (isTerm && v >= 1 && v <= 30 && Number.isInteger(v)) slots.term_years = v;
+    else {
+      // A bare number answers the question that was asked, in order.
+      const slot = order.shift();
+      if (slot === "monthly_income" && v >= 1000) slots.monthly_income = v;
+      else if (slot === "monthly_debts") slots.monthly_debts = v;
+      else if (slot === "property_price" && v >= 100_000) slots.property_price = v;
+      else if (slot === "age" && v >= 18 && v <= 90 && Number.isInteger(v)) slots.age = v;
+      else if (slot === "term_years" && v >= 1 && v <= 30 && Number.isInteger(v)) slots.term_years = v;
+      else if (v >= 1000 && v < 150_000 && slots.monthly_income === undefined) slots.monthly_income = v;
+      else if (v >= 18 && v <= 90 && Number.isInteger(v) && slots.age === undefined) slots.age = v;
+    }
+  }
+  if (asked.includes("term_years") && slots.term_years === undefined && /\b(longest|maximum|max|fine|yes|sure)\b/i.test(text)) slots.term_years = 25;
+}
+
 const YES = /\b(yes|yeah|yep|sure|please|ok(ay)?|go ahead|book|correct|it is|definitely)\b/i;
 const NO = /\b(no|nope|not really|don't|do not|never mind)\b/i;
 
@@ -107,40 +143,15 @@ export function stateOf(messages: ChatMessage[]): FallbackState {
     if (/\b(second|third|investment|another) (home|property|apartment)\b|already own/i.test(u)) s.slots.is_first_home = false;
     else if (/\bfirst (home|property|apartment|place)\b/i.test(u)) s.slots.is_first_home = true;
 
-    const nums = numbersSaid(u);
-    const big = nums.filter((n) => n >= 100_000);
-    const money = nums.filter((n) => n >= 500 && n < 100_000);
-    const small = nums.filter((n) => n >= 1 && n <= 90);
-    if (/\b(earn|income|salary|make)\b/i.test(u) && money.length) s.slots.monthly_income = Math.max(...money.slice(0, 1));
-    if (/\b(car|loan|debt|card|pay(ing)?)\b/i.test(u) && money.length) {
-      const debt = money.find((n) => n !== s.slots.monthly_income);
-      if (debt !== undefined) s.slots.monthly_debts = debt;
-    }
-    if (/\b(no|zero|none|nothing)\b.*\b(debt|loan|card)s?\b|\bno debts?\b|\bnone\b|\bzero\b/i.test(u) && asked.includes("monthly_debts")) s.slots.monthly_debts = 0;
-    if (big.length) s.slots.property_price = Math.max(...big);
-    const ageMatch = u.match(/\b(?:i'?m|i am|age(?:d)?)\s*(\d{2})\b|\b(\d{2})\s*years? old\b/i);
-    if (ageMatch) s.slots.age = Number(ageMatch[1] ?? ageMatch[2]);
-    const termMatch = u.match(/\b(\d{1,2})\s*(?:-|\s)?years?\b(?!\s*old)/i);
-    if (termMatch && (asked.includes("term_years") || /\b(term|loan|mortgage|fine|over)\b/i.test(u))) s.slots.term_years = Number(termMatch[1]);
-
-    // A bare answer to a single question.
-    if (asked.length === 1) {
-      const q = asked[0];
-      if (q === "monthly_income" && money.length) s.slots.monthly_income = money[0];
-      if (q === "monthly_debts" && money.length) s.slots.monthly_debts = money[0];
-      if (q === "property_price" && big.length) s.slots.property_price = Math.max(...big);
-      if (q === "age" && small.length) s.slots.age = small[0];
-      if (q === "term_years" && small.length) s.slots.term_years = small[0];
-      if (q === "term_years" && YES.test(u) && !small.length) s.slots.term_years = 25;
-      if (q === "is_first_home" && s.slots.is_first_home === undefined) s.slots.is_first_home = YES.test(u) && !NO.test(u);
-      if (q === "employment" && !s.slots.employment && YES.test(u)) s.slots.employment = "salaried";
-    }
-    if (asked.includes("callback") || (s.callbackOffered && s.consent === undefined)) {
+    readNumbers(u, asked, s.slots);
+    if (asked.length === 1 && asked[0] === "is_first_home" && s.slots.is_first_home === undefined) s.slots.is_first_home = YES.test(u) && !NO.test(u);
+    if (s.calcId && (asked.includes("callback") || (s.callbackOffered && s.consent === undefined))) {
       if (YES.test(u)) s.consent = true;
       else if (NO.test(u)) s.consent = false;
+      else if (PHONE.test(u)) s.consent = true;
     }
     if (s.consent) {
-      const phone = u.match(/\+?\d[\d\s-]{6,18}\d/);
+      const phone = u.match(PHONE);
       if (phone) s.phone = phone[0].trim();
       const named = u.match(/\b(?:my name is|i am|i'm|this is|it's|name'?s)\s+([A-Z][a-z]+(?:\s+[A-Z][a-z]+)?)/);
       if (named) s.name = named[1];
@@ -169,7 +180,10 @@ function summaryOf(input: PrequalInput, r: Record<string, unknown>): string {
     `Verdict ${String(r.verdict).replace(/_/g, " ")}, max loan ${aed(Number(r.max_loan))}. (Captured by the rules fallback.)`;
 }
 
-export function resultSentence(r: Record<string, number | string>): string {
+export function resultSentence(r: Record<string, number | string>, askedTerm?: number): string {
+  const term = askedTerm && Number(r.term_years) < askedTerm && Number(r.term_years) > 0
+    ? `Because of the age limit, the longest term is ${r.term_years} years. `
+    : "";
   const head = r.verdict === "not_eligible"
     ? `Right now no mortgage fits: existing debts already take ${r.dbr_percent}% of income, and the limit is ${r.dbr_limit_percent}%.`
     : `You could borrow up to ${aed(Number(r.max_loan))}, with a down payment of ${aed(Number(r.down_payment))} and a monthly payment of about ${aed(Number(r.monthly_payment))} at an illustrative ${r.rate_percent}%. ` +
@@ -177,7 +191,7 @@ export function resultSentence(r: Record<string, number | string>): string {
   const bind = r.verdict === "needs_larger_down_payment"
     ? ` The ${r.binding_limit === "dbr" ? "debt burden" : "income"} limit binds, so a price up to about ${aed(Number(r.affordable_price))} fits.`
     : "";
-  return `${head}${bind} This is an indication, not an approval. Would you like a free callback from a mortgage consultant?`;
+  return `${term}${head}${bind} This is an indication, not an approval. Would you like a free callback from a mortgage consultant?`;
 }
 
 /** One fallback turn. Pure state machine plus the shared tools. */
@@ -206,7 +220,7 @@ export async function fallbackTurn(store: Store, callId: string, history: ChatMe
   if (changed) {
     const ev = await tool("calculate_prequalification", input);
     if (!ev.ok) return say(`Sorry, I need to check one thing. ${String((ev.result as { error: string }).error).split(":")[0]}. ${QUESTIONS.monthly_income}`);
-    return say(resultSentence(ev.result as Record<string, number | string>));
+    return say(resultSentence(ev.result as Record<string, number | string>, input.term_years));
   }
 
   if (s.consent === undefined) return say("Would you like a free callback from a mortgage consultant?");

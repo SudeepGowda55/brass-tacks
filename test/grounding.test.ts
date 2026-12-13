@@ -24,6 +24,8 @@ test("spoken replies stop at the first question", async () => {
 test("rules fallback reads a stacked callback answer", async () => {
   const { stateOf } = await import("../src/server/fallback.ts");
   const s = stateOf([
+    { role: "assistant", content: null, tool_calls: [{ id: "t1", type: "function", function: { name: "calculate_prequalification", arguments: "{}" } }] },
+    { role: "tool", tool_call_id: "t1", name: "calculate_prequalification", content: JSON.stringify({ calc_id: "calc_TEST" }) },
     { role: "assistant", content: "Would you like a free consultant to call you back? If yes, share your name, phone number and a time." },
     { role: "user", content: "Yes, please book a callback." },
     { role: "assistant", content: "And the best phone number to reach you?" },

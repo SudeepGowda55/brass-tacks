@@ -85,7 +85,7 @@ export async function runTurn(store: Store, callId: string, userText: string): P
     }
   } catch (e) {
     // Every model is rate limited or down: finish the call with the rules-only flow and the same tools.
-    if (!(e instanceof LlmError)) throw e;
+    if (!(e instanceof LlmError) || process.env.AGENT_MODE === "model") throw e;
     const turnStart = history.findLastIndex((m) => m.role === "user");
     history.splice(turnStart + 1);
     const fb = await fallbackTurn(store, callId, history, contextOf(history));
