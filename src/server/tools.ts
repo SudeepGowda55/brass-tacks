@@ -14,7 +14,7 @@ export const prequalSchema = z.object({
   is_first_home: z.boolean(),
   is_off_plan: z.boolean(),
   age: z.number().int().min(18).max(90),
-  term_years: z.number().int().min(1).max(40).describe("Preferred loan term in years"),
+  term_years: z.number().int().min(1).max(30).describe("Preferred loan term in years; the maximum allowed is 25"),
 });
 
 export const callbackSchema = z.object({
@@ -28,8 +28,12 @@ export const callbackSchema = z.object({
 const ruleIds = RULES.rules.map((r) => r.id) as [string, ...string[]];
 export const explainSchema = z.object({ rule_id: z.enum(ruleIds) });
 
+/**
+ * JSON schema for the model, with nothing marked required: providers that validate tool calls (Groq does) would
+ * otherwise reject a half-filled call outright. The server validates with zod instead and tells the model what is missing.
+ */
 function spec(name: string, description: string, schema: z.ZodType): ToolSpec {
-  const { $schema: _drop, ...parameters } = z.toJSONSchema(schema, { io: "input" }) as Record<string, unknown>;
+  const { $schema: _drop, required: _req, ...parameters } = z.toJSONSchema(schema, { io: "input" }) as Record<string, unknown>;
   return { type: "function", function: { name, description, parameters } };
 }
 
@@ -96,7 +100,12 @@ export async function runTool(store: Store, callId: string, name: string, rawArg
 
   if (name === "calculate_prequalification") {
     const parsed = prequalSchema.safeParse(args);
-    if (!parsed.success) return fail(`invalid input: ${parsed.error.issues.map((i) => `${i.path.join(".")} ${i.message}`).join("; ")}`);
+    if (!parsed.success) {
+      const missing = parsed.error.issues.filter((i) => i.code === "invalid_type" && i.message.endsWith("received undefined")).map((i) => i.path.join("."));
+      return fail(missing.length
+        ? `not calculated: still need ${missing.join(", ")}. Ask the buyer for ${missing.length > 1 ? "them one at a time" : "it"}.`
+        : `invalid input: ${parsed.error.issues.map((i) => `${i.path.join(".")} ${i.message}`).join("; ")}`);
+    }
     const { monthly_income, monthly_debts, property_price, age, term_years } = parsed.data;
     const missing = ungroundedFields({ monthly_income, monthly_debts, property_price, age, term_years }, ctx.buyerText, {
       monthly_debts: [0],

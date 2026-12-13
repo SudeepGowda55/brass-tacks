@@ -178,7 +178,7 @@ main { padding-top: 64px; }
   .nav-links { margin-left: 0; gap: 0; overflow-x: auto; }
   .nav-link { padding: 7px 8px; font-size: 13px; }
   .nav-note { display: none; }
-  .brand span { display: none; }
+  .brand > span:last-child { display: none; }
   .wrap { width: calc(100% - 28px); }
 }
 
@@ -277,14 +277,15 @@ main { padding-top: 64px; }
 
 @media (max-width: 900px) {
   .hero { padding: 80px 18px 24px; }
-  .hero-flank { left: 18px; right: 18px; top: 16%; transform: none; grid-template-columns: 1fr; gap: 0; }
-  .hero-l { text-align: left; font-size: clamp(38px, 11vw, 60px); }
-  .hero-r { font-size: clamp(38px, 11vw, 60px); position: absolute; top: calc(42vh); left: 0; }
+  .hero-flank { left: 18px; right: 18px; top: 84px; transform: none; grid-template-columns: 1fr; gap: 0; }
+  .hero-l { text-align: left; font-size: clamp(36px, 10.5vw, 56px); }
+  .hero-r { font-size: clamp(36px, 10.5vw, 56px); }
   .hero-gap { display: none; }
   .hero-foot { left: 18px; right: 18px; bottom: 22px; }
   .hero-copy { font-size: 15px; }
   .hud { display: none; }
   .stage-legend { bottom: auto; top: 70px; gap: 10px; font-size: 11px; }
+  .stage-legend:not(.story) { display: none; }
   .chapter, .chapter.right { justify-content: center; padding: 0 14px; align-items: flex-end; padding-bottom: 8vh; }
   .trace-grid, .amort-head { grid-template-columns: 1fr; }
   .plugs { grid-template-columns: 1fr 1fr; }

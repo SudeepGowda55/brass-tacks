@@ -82,7 +82,7 @@ export function Stage() {
     <section className="stage" ref={stage}>
       <div className="stage-sticky">
         <div className={`stage-canvas ${ready ? "on" : ""}`}><TowerScene onReady={() => setReady(true)} /></div>
-        <div className={`stage-legend ${chapter >= 2 || chapter === -1 ? "on" : ""}`} aria-hidden="true">
+        <div className={`stage-legend ${chapter >= 2 || chapter === -1 ? "on" : ""} ${chapter >= 0 ? "story" : ""}`} aria-hidden="true">
           <span><i className="sw gold" />Down payment</span>
           <span><i className="sw glass" />Loan the income carries</span>
           <span><i className="sw coral" />Floors it can't carry</span>

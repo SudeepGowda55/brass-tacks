@@ -231,7 +231,7 @@ function Rig({ portrait }: { portrait: boolean }) {
     const dist = L.camDist * (portrait ? 1.55 : 1);
     const a = 0.6 + Math.sin(t * 0.07) * 0.25 + L.camAngle;
     camera.position.set(Math.sin(a) * dist, L.camHeight + Math.sin(t * 0.2) * 0.15, Math.cos(a) * dist);
-    camera.lookAt(0, (FLOORS * FLOOR_H * L.scale) * 0.42 * (1 - L.fold * 0.4), 0);
+    camera.lookAt(0, (FLOORS * FLOOR_H * L.scale) * (portrait ? 0.3 : 0.42) * (1 - L.fold * 0.4), 0);
     const cam = camera as THREE.PerspectiveCamera;
     if (portrait) cam.clearViewOffset();
     else cam.setViewOffset(size.width, size.height, 0, 0, size.width, size.height);
