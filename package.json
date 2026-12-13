@@ -8,9 +8,9 @@
     "node": ">=22.18"
   },
   "scripts": {
-    "dev": "next dev -p 4620",
+    "dev": "next dev -p 4688",
     "build": "next build",
-    "start": "next start -p 4620",
+    "start": "next start -p 4688",
     "test": "node --test --test-reporter=spec 'test/*.test.ts'",
     "typecheck": "tsc --noEmit -p .",
     "mcp": "node mcp/server.ts",
@@ -19,6 +19,7 @@
   "license": "MIT",
   "dependencies": {
     "@modelcontextprotocol/sdk": "1.32.2",
+    "@react-three/drei": "10.7.9",
     "@react-three/fiber": "9.8.2",
     "@react-three/postprocessing": "3.2.2",
     "gsap": "3.15.1",

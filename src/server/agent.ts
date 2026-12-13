@@ -30,6 +30,16 @@ function contextOf(history: ChatMessage[]) {
   return { buyerText: said("user"), agentText: said("assistant") };
 }
 
+/**
+ * Spoken replies end at the first question: one question per turn is easier to answer on a call, and it also
+ * trims the run-on repeats open models sometimes produce ("…off-plan?And could you share…").
+ */
+export function oneQuestion(reply: string): string {
+  const text = reply.replace(/\s+/g, " ").trim();
+  const q = text.indexOf("?");
+  return q > 0 && q < text.length - 1 ? text.slice(0, q + 1) : text;
+}
+
 /** One buyer utterance in, one spoken reply out. Tool calls are run here, server-side, between model rounds. */
 export async function runTurn(store: Store, callId: string, userText: string): Promise<TurnResult> {
   const call = await store.getCall(callId);
@@ -70,7 +80,7 @@ export async function runTurn(store: Store, callId: string, userText: string): P
         }
         continue;
       }
-      reply = (c.content ?? "").trim();
+      reply = oneQuestion(c.content ?? "");
       break;
     }
   } catch (e) {

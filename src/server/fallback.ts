@@ -146,7 +146,11 @@ export function stateOf(messages: ChatMessage[]): FallbackState {
       if (named) s.name = named[1];
       else if (asked.includes("name")) {
         const lead = u.trim().split(/[,\d]/)[0].trim().replace(/[.!]$/, "");
-        if (/^[A-Za-z][A-Za-z .'-]{1,40}$/.test(lead) && lead.split(/\s+/).length <= 4) s.name = lead;
+        if (/^[A-Za-z][A-Za-z .'-]{1,40}$/.test(lead) && lead.split(/\s+/).length <= 4 && !YES.test(lead) && !NO.test(lead)) s.name = lead;
+      }
+      if (!s.name && phone) {
+        const lead = u.trim().split(/[,\d]/)[0].trim();
+        if (/^([A-Z][a-z'-]+)(\s[A-Z][a-z'-]+){0,3}$/.test(lead) && !YES.test(lead)) s.name = lead;
       }
       const when = u.match(/\b(today|tomorrow|tonight|monday|tuesday|wednesday|thursday|friday|saturday|sunday|morning|afternoon|evening)\b[^,.]*|\b\d{1,2}(:\d{2})?\s*(am|pm)\b/i);
       if (when) s.time = when[0].trim();

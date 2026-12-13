@@ -14,3 +14,23 @@ test("flags inputs the buyer never said", () => {
   assert.deepEqual(ungroundedFields({ monthly_income: 35000, monthly_debts: 3000, property_price: 4_500_000 }, said), ["property_price"]);
   assert.deepEqual(ungroundedFields({ term_years: 25 }, "yes that's fine", { term_years: [25] }), []);
 });
+
+test("spoken replies stop at the first question", async () => {
+  const { oneQuestion } = await import("../src/server/agent.ts");
+  assert.equal(oneQuestion("Got it. Is it ready or off-plan?And your age?Please tell me."), "Got it. Is it ready or off-plan?");
+  assert.equal(oneQuestion("You could borrow AED 1,760,000."), "You could borrow AED 1,760,000.");
+});
+
+test("rules fallback reads a stacked callback answer", async () => {
+  const { stateOf } = await import("../src/server/fallback.ts");
+  const s = stateOf([
+    { role: "assistant", content: "Would you like a free consultant to call you back? If yes, share your name, phone number and a time." },
+    { role: "user", content: "Yes, please book a callback." },
+    { role: "assistant", content: "And the best phone number to reach you?" },
+    { role: "user", content: "Manvith Rao, 050 000 0199, tomorrow at 11 am." },
+  ]);
+  assert.equal(s.consent, true);
+  assert.equal(s.phone, "050 000 0199");
+  assert.equal(s.time, "tomorrow at 11 am");
+  assert.equal(s.name, "Manvith Rao");
+});
