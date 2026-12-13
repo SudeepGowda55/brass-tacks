@@ -1,0 +1,42 @@
+{
+  "name": "brass-tacks",
+  "version": "0.1.0",
+  "private": true,
+  "description": "A voice agent that pre-qualifies UAE home buyers with exact, rule-checked maths and hands a complete lead to a mortgage broker.",
+  "type": "module",
+  "engines": {
+    "node": ">=22.18"
+  },
+  "scripts": {
+    "dev": "next dev -p 4620",
+    "build": "next build",
+    "start": "next start -p 4620",
+    "test": "node --test --test-reporter=spec 'test/*.test.ts'",
+    "typecheck": "tsc --noEmit -p .",
+    "mcp": "node mcp/server.ts",
+    "eval": "node scripts/eval.ts"
+  },
+  "license": "MIT",
+  "dependencies": {
+    "@modelcontextprotocol/sdk": "1.32.2",
+    "@react-three/fiber": "9.8.2",
+    "@react-three/postprocessing": "3.2.2",
+    "gsap": "3.15.1",
+    "lenis": "1.3.30",
+    "next": "16.5.0",
+    "pg": "8.23.1",
+    "postprocessing": "6.39.6",
+    "react": "19.3.1",
+    "react-dom": "19.3.1",
+    "three": "0.187.0",
+    "zod": "4.6.7"
+  },
+  "devDependencies": {
+    "@types/node": "22.20.7",
+    "@types/pg": "8.23.1",
+    "@types/react": "19.3.3",
+    "@types/react-dom": "19.2.3",
+    "@types/three": "0.187.0",
+    "typescript": "5.9.3"
+  }
+}

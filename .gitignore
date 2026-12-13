@@ -1,0 +1,10 @@
+node_modules
+.next
+.env
+.env.*
+!.env.example
+.cache
+.vercel
+*.log
+next-env.d.ts
+out

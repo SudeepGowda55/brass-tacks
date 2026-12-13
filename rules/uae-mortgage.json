@@ -1,0 +1,52 @@
+{
+  "version": "2026-12-13",
+  "jurisdiction": "UAE",
+  "source": {
+    "title": "CBUAE Regulations Regarding Mortgage Loans (Notice C 31/2013, consolidated 08/04/2020)",
+    "url": "https://rulebook.centralbank.ae/en/rulebook/article-3-important-ratios",
+    "caution": "Rule values were read from public sources on 2026-12-13. Verify current rules before relying on them."
+  },
+  "ltv": {
+    "priceThreshold": 5000000,
+    "firstHome": {
+      "uae_national": { "atOrBelowThreshold": 0.85, "aboveThreshold": 0.75 },
+      "expat_resident": { "atOrBelowThreshold": 0.80, "aboveThreshold": 0.70 }
+    },
+    "secondHome": { "uae_national": 0.65, "expat_resident": 0.60 },
+    "offPlan": 0.50,
+    "nonResident": 0.50
+  },
+  "dbr": { "max": 0.50, "stressAddPercentagePoints": 2.0 },
+  "tenor": {
+    "maxYears": 25,
+    "maxAgeAtMaturity": { "salaried": 65, "self_employed": 70 }
+  },
+  "incomeMultipleCap": { "uae_national": 8, "expat_resident": 7, "non_resident": 7 },
+  "pricing": {
+    "illustrativeRate": 0.0449,
+    "dldFee": 0.04,
+    "mortgageRegistration": { "rate": 0.0025, "fixed": 290 }
+  },
+  "rules": [
+    { "id": "ltv_first_home", "title": "Loan-to-value, first home", "kind": "regulation",
+      "text": "For a first home the bank can lend up to 85% of the price for a UAE national and 80% for an expat resident, when the price is AED 5 million or less. Above AED 5 million the limits are 75% and 70%. Only one property per borrower counts as a first home." },
+    { "id": "ltv_second_home", "title": "Loan-to-value, second home or investment", "kind": "regulation",
+      "text": "For a second home or an investment property the bank can lend up to 65% of the price for a UAE national and 60% for an expat resident." },
+    { "id": "ltv_off_plan", "title": "Loan-to-value, off-plan", "kind": "regulation",
+      "text": "For a property bought off-plan the bank can lend at most 50% of the price, whoever the buyer is." },
+    { "id": "ltv_non_resident", "title": "Loan-to-value, non-resident", "kind": "lender_policy",
+      "text": "The Central Bank sets no separate limit for non-residents, so each bank decides. This demo assumes 50%, a common figure. Treat it as illustrative." },
+    { "id": "dbr", "title": "Debt burden ratio and stress test", "kind": "regulation",
+      "text": "All monthly debt payments, including the new mortgage, must stay within 50% of gross monthly income. Banks test the mortgage at 2 to 4 percentage points above its rate. This demo uses 2 points." },
+    { "id": "tenor", "title": "Loan term", "kind": "regulation",
+      "text": "The longest mortgage term is 25 years. The age at which the loan must be repaid is set by each bank since 2019; this demo uses 65 for salaried and 70 for self-employed buyers." },
+    { "id": "income_cap", "title": "Total financing cap", "kind": "regulation",
+      "text": "Total mortgage financing may not exceed eight years of annual income for a UAE national, or seven years for an expat." },
+    { "id": "down_payment_source", "title": "Down payment source", "kind": "regulation",
+      "text": "The down payment must come from the buyer's own money, not from a personal loan or a credit card." },
+    { "id": "upfront_costs", "title": "Upfront costs (illustrative)", "kind": "illustrative",
+      "text": "On top of the down payment, a Dubai buyer usually pays the Dubai Land Department fee of 4% of the price and a mortgage registration fee of 0.25% of the loan plus AED 290. Bank and agency fees vary and are not included." },
+    { "id": "rate", "title": "Interest rate (illustrative)", "kind": "illustrative",
+      "text": "Monthly payments use an illustrative fixed rate of 4.49% a year. Real rates depend on the bank, the product and the buyer." }
+  ]
+}
