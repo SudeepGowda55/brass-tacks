@@ -8,11 +8,14 @@ import type { SampleCall } from "@/lib/data-types";
 
 const trace = sample as SampleCall;
 
-export const metadata = pageMeta(
-  "/",
-  "Mortgage pre-qualification by voice, with exact maths",
-  "A voice agent that pre-qualifies UAE home buyers under the Central Bank rules with an exact calculator and drops a complete lead on a broker board. Independent demo.",
-);
+export const metadata = {
+  ...pageMeta(
+    "/",
+    "Mortgage pre-qualification by voice, with exact maths",
+    "A voice agent that pre-qualifies UAE home buyers under the Central Bank rules with an exact calculator and drops a complete lead on a broker board. Independent demo.",
+  ),
+  title: { absolute: "Brass Tacks · Mortgage pre-qualification by voice, with exact maths" },
+};
 
 const PLUGS = [
   { k: "Huspy.ai on WhatsApp", p: "Huspy already answers eligibility questions in text. The same three tools give that bot a phone line: one calculator, one rules file, one lead format, in two channels." },
