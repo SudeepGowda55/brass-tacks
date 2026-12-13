@@ -44,6 +44,7 @@ const PERSONAS: Persona[] = [
     turns: ["Expat, salaried, Dubai.", "30,000 a month, 2,500 car payment.", "2.5 million, ready, first home.", "38, 25 years.", "Actually the price is 1.9 million, not 2.5.", "No callback needed, thanks."] },
 ];
 
+const only = process.env.ONLY;
 const label = process.argv[2] ?? (process.env.AGENT_MODE === "rules" ? "rules" : "model");
 const limit = Number(process.argv[3] ?? PERSONAS.length);
 
@@ -71,7 +72,7 @@ interface Row {
   unsupported_numbers: number[]; said_indication: boolean; booking_correct: boolean; refused_tool_calls: number; tokens: number;
 }
 const rows: Row[] = [];
-for (const p of PERSONAS.slice(0, limit)) {
+for (const p of PERSONAS.filter((x) => !only || x.id === only).slice(0, limit)) {
   const store = new MemoryStore(false);
   const call = await store.createCall(GREETING);
   const events: ToolEvent[] = [];

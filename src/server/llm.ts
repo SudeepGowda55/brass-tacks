@@ -4,7 +4,7 @@ type Provider = "groq" | "mistral" | "openai";
 
 const PROVIDERS: Record<Provider, { baseUrl: string; keyEnv: string; models: string[] }> = {
   // Groq's free tier caps tokens per minute per model, so a busy demo falls through the list.
-  groq: { baseUrl: "https://api.groq.com/openai/v1", keyEnv: "GROQ_API_KEY", models: ["openai/gpt-oss-20b", "openai/gpt-oss-120b"] },
+  groq: { baseUrl: "https://api.groq.com/openai/v1", keyEnv: "GROQ_API_KEY", models: ["openai/gpt-oss-20b", "openai/gpt-oss-120b", "qwen/qwen3.8-27b"] },
   mistral: { baseUrl: "https://api.mistral.ai/v1", keyEnv: "MISTRAL_API_KEY", models: ["mistral-small-latest"] },
   openai: { baseUrl: "https://api.openai.com/v1", keyEnv: "OPENAI_API_KEY", models: ["gpt-5.4-mini"] },
 };
@@ -98,10 +98,11 @@ export async function complete(messages: ChatMessage[], tools: ToolSpec[]): Prom
       const status = e instanceof LlmError ? e.status : 0;
       if (status === 429 || status === 404 || status >= 500 || status === 0) {
         coolingUntil.set(id, Date.now() + Math.min(((e as LlmError).retryAfter ?? 10) * 1000, 120_000));
+        console.warn(`[llm] ${id} unavailable, trying the next model: ${(e as Error).message.slice(0, 160)}${(e as Error).message.includes("per day") ? " [daily cap]" : ""}`);
         continue;
       }
       throw e;
     }
   }
-  throw last instanceof LlmError ? last : new LlmError(`All models unavailable: ${String(last)}`, 503);
+  throw last instanceof LlmError ? last : new LlmError("All models are cooling down after rate limits", 503);
 }
