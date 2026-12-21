@@ -1,4 +1,10 @@
 import type { PrequalInput, PrequalResult } from "../core/calculator.ts";
+import type { HuspyCheck, HuspyProject } from "./huspy.ts";
+
+export type FitProject = HuspyProject & { max_loan: number; down_payment: number; monthly_payment: number };
+
+/** The calculator's result plus what Huspy's public site said for the same buyer at the same moment. */
+export type StoredResult = PrequalResult & { huspy_check?: HuspyCheck | null; huspy_projects?: FitProject[] };
 
 export type LeadStatus = "new" | "contacted" | "preapproved" | "lost";
 export const LEAD_STATUSES: LeadStatus[] = ["new", "contacted", "preapproved", "lost"];
@@ -26,7 +32,7 @@ export interface Calculation {
   id: string;
   call_id: string | null;
   input: PrequalInput;
-  result: PrequalResult;
+  result: StoredResult;
   created_at: string;
 }
 
@@ -53,11 +59,13 @@ export interface Store {
   createCall(greeting: string): Promise<Call>;
   getCall(id: string): Promise<Call | null>;
   saveMessages(callId: string, messages: ChatMessage[]): Promise<void>;
-  saveCalculation(callId: string | null, input: PrequalInput, result: PrequalResult): Promise<Calculation>;
+  saveCalculation(callId: string | null, input: PrequalInput, result: StoredResult): Promise<Calculation>;
   getCalculation(id: string): Promise<Calculation | null>;
   /** Creates the call's lead, or returns the one it already has (a retried tool call never makes a second card). */
   createLead(lead: Omit<Lead, "id" | "status" | "created_at" | "updated_at">): Promise<{ lead: Lead; created: boolean }>;
   listLeads(limit?: number): Promise<LeadView[]>;
+  /** Most recent calculations made on real calls (no names or phone numbers attached). */
+  recentCalculations(limit?: number): Promise<Calculation[]>;
   getLead(id: string): Promise<LeadView | null>;
   updateLeadStatus(id: string, status: LeadStatus): Promise<Lead | null>;
   /** Fixed-window counter used for rate limits; returns the count after this hit. */

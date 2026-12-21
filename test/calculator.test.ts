@@ -29,11 +29,11 @@ test("expat first home under AED 5M: 80% LTV binds, DBR passes at the stress rat
   assert.equal(r.max_loan, 1_760_000);
   assert.equal(r.down_payment, 440_000);
   assert.equal(r.binding_limit, "ltv");
-  assert.equal(r.monthly_payment, Math.round(monthlyPayment(1_760_000, 0.0449, 25)));
-  assert.equal(r.stress_rate_percent, 6.49);
+  assert.equal(r.monthly_payment, Math.round(monthlyPayment(1_760_000, 0.0399, 25)));
+  assert.equal(r.stress_rate_percent, 5.99);
   assert.ok(r.dbr_ok);
   assert.equal(r.dbr_percent, r.dbr_if_full_ltv_percent);
-  assert.ok(r.dbr_percent > 42 && r.dbr_percent < 43);
+  assert.ok(r.dbr_percent > 40 && r.dbr_percent < 42);
 });
 
 test("low income: DBR binds, the loan shrinks and a lower price is suggested", () => {
@@ -41,7 +41,7 @@ test("low income: DBR binds, the loan shrinks and a lower price is suggested", (
   assert.equal(r.verdict, "needs_larger_down_payment");
   assert.equal(r.binding_limit, "dbr");
   const capacity = 15000 * 0.5 - 3000;
-  assert.equal(r.max_loan, Math.floor(principalFor(capacity, 0.0649, 25) / 1000) * 1000);
+  assert.equal(r.max_loan, Math.floor(principalFor(capacity, 0.0599, 25) / 1000) * 1000);
   assert.ok(r.dbr_percent <= 50);
   assert.ok(r.dbr_if_full_ltv_percent > 50);
   assert.ok(r.affordable_price < 2_200_000 && r.affordable_price > 800_000);
@@ -72,7 +72,7 @@ test("term is cut by the age limit and the 25-year cap", () => {
 test("income cap of seven years' income binds when money is cheap", () => {
   // At the 6.49% stress rate the DBR limit always bites first; with cheap money the cap takes over.
   const cheap = structuredClone(RULES);
-  cheap.pricing.illustrativeRate = 0.02;
+  cheap.pricing.fallbackRate = 0.02;
   cheap.dbr.stressAddPercentagePoints = 0;
   const r = prequalify({ ...base, monthly_income: 20000, monthly_debts: 0, property_price: 4_000_000 }, cheap);
   assert.equal(r.binding_limit, "income_cap");
@@ -109,4 +109,12 @@ test("numbers are spoken the way a person says them", () => {
   assert.equal(numberToWords(9772), "nine thousand seven hundred seventy-two");
   assert.equal(toSpeech("Max loan AED 1,760,000 and DBR 42.5%."), "Max loan one million seven hundred sixty thousand dirhams and debt burden ratio forty-two point five percent.");
   assert.equal(toSpeech("about 25 years"), "about twenty-five years");
+});
+
+test("a live rate replaces the fallback rate", () => {
+  const r = prequalify(base, undefined, { rate: 0.0419, rateLabel: "Huspy 5 yr fixed" });
+  assert.equal(r.rate_percent, 4.19);
+  assert.equal(r.stress_rate_percent, 6.19);
+  assert.equal(r.rate_label, "Huspy 5 yr fixed");
+  assert.equal(r.monthly_payment, Math.round(monthlyPayment(1_760_000, 0.0419, 25)));
 });

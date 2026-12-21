@@ -6,7 +6,7 @@ export type Employment = "salaried" | "self_employed";
 export interface Rule {
   id: string;
   title: string;
-  kind: "regulation" | "lender_policy" | "illustrative";
+  kind: "regulation" | "lender_policy" | "illustrative" | "live";
   text: string;
 }
 
@@ -25,7 +25,7 @@ export interface RuleBook {
   tenor: { maxYears: number; maxAgeAtMaturity: Record<Employment, number> };
   incomeMultipleCap: Record<Residency, number>;
   pricing: {
-    illustrativeRate: number;
+    fallbackRate: number;
     dldFee: number;
     mortgageRegistration: { rate: number; fixed: number };
   };

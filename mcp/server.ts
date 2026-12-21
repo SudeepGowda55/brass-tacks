@@ -1,10 +1,10 @@
 import { McpServer } from "@modelcontextprotocol/sdk/server/mcp.js";
 import { StdioServerTransport } from "@modelcontextprotocol/sdk/server/stdio.js";
 import { z } from "zod";
-import { prequalify } from "../src/core/calculator.ts";
 import { RULES } from "../src/core/rules.ts";
 import { getStore } from "../src/server/store.ts";
-import { explainSchema, prequalSchema } from "../src/server/tools.ts";
+import { calculateLive, explainSchema, prequalSchema } from "../src/server/tools.ts";
+import { huspyProjects, huspyRates } from "../src/server/huspy.ts";
 
 /**
  * MCP server: the agent's calculator and rules, plus read access to the broker board, for any MCP client
@@ -20,7 +20,7 @@ server.registerTool("calculate_prequalification", {
   inputSchema: prequalSchema.shape,
 }, async (a) => {
   try {
-    return json(prequalify(prequalSchema.parse(a)));
+    return json(await calculateLive(prequalSchema.parse(a)));
   } catch (e) {
     return json({ error: (e as Error).message });
   }
@@ -31,6 +31,18 @@ server.registerTool("explain_rule", {
   description: `Plain-English explanation of one rule in the rules file (version ${RULES.version}).`,
   inputSchema: explainSchema.shape,
 }, async (a) => json(RULES.rules.find((r) => r.id === a.rule_id) ?? { error: "unknown rule" }));
+
+server.registerTool("huspy_rates", {
+  title: "Huspy's published mortgage rates",
+  description: "The products and rates Huspy's own mortgage calculator shows, read live from huspy.com.",
+  inputSchema: {},
+}, async () => json(await huspyRates()));
+
+server.registerTool("huspy_projects", {
+  title: "Huspy's published UAE projects",
+  description: "Projects listed on huspy.com with area, developer, starting price and handover, read live.",
+  inputSchema: { max_price: z.number().positive().optional(), emirate: z.string().optional() },
+}, async (a) => json((await huspyProjects()).filter((p) => (!a.max_price || p.min_price <= a.max_price) && (!a.emirate || p.emirate.toLowerCase().includes(a.emirate.toLowerCase())))));
 
 server.registerTool("list_leads", {
   title: "Broker board",

@@ -23,7 +23,7 @@
   },
   "incomeMultipleCap": { "uae_national": 8, "expat_resident": 7, "non_resident": 7 },
   "pricing": {
-    "illustrativeRate": 0.0449,
+    "fallbackRate": 0.0399,
     "dldFee": 0.04,
     "mortgageRegistration": { "rate": 0.0025, "fixed": 290 }
   },
@@ -46,7 +46,7 @@
       "text": "The down payment must come from the buyer's own money, not from a personal loan or a credit card." },
     { "id": "upfront_costs", "title": "Upfront costs (illustrative)", "kind": "illustrative",
       "text": "On top of the down payment, a Dubai buyer usually pays the Dubai Land Department fee of 4% of the price and a mortgage registration fee of 0.25% of the loan plus AED 290. Bank and agency fees vary and are not included." },
-    { "id": "rate", "title": "Interest rate (illustrative)", "kind": "illustrative",
-      "text": "Monthly payments use an illustrative fixed rate of 4.49% a year. Real rates depend on the bank, the product and the buyer." }
+    { "id": "rate", "title": "Interest rate (live from Huspy)", "kind": "live",
+      "text": "Monthly payments use the 3-year fixed rate Huspy's own mortgage calculator shows, read live from huspy.com. If the site can't be reached, the last rate read (3.99%) is used. A bank's final rate depends on the product and the buyer." }
   ]
 }

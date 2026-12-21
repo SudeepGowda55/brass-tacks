@@ -40,6 +40,7 @@ export interface PrequalResult {
   upfront_costs: { dld_fee: number; mortgage_registration: number; total_cash_needed: number };
   notes: Note[];
   rules_version: string;
+  rate_label: string;
 }
 
 const round2 = (x: number) => Math.round(x * 100) / 100;
@@ -86,13 +87,20 @@ export function validateInput(input: PrequalInput): string[] {
   return errors;
 }
 
-export function prequalify(input: PrequalInput, book: RuleBook = RULES): PrequalResult {
+export interface PricingOptions {
+  /** Annual rate as a fraction, e.g. 0.0399. Defaults to the rules file's fallback rate. */
+  rate?: number;
+  /** Where the rate came from, e.g. "Huspy 3 yr fixed". */
+  rateLabel?: string;
+}
+
+export function prequalify(input: PrequalInput, book: RuleBook = RULES, pricing: PricingOptions = {}): PrequalResult {
   const errors = validateInput(input);
   if (errors.length) throw new RangeError(errors.join("; "));
 
   const employment = input.employment ?? "salaried";
   const notes: Note[] = [];
-  const rate = book.pricing.illustrativeRate;
+  const rate = pricing.rate ?? book.pricing.fallbackRate;
   const stressRate = rate + book.dbr.stressAddPercentagePoints / 100;
   const dbrMax = book.dbr.max;
 
@@ -208,5 +216,6 @@ export function prequalify(input: PrequalInput, book: RuleBook = RULES): Prequal
     },
     notes,
     rules_version: book.version,
+    rate_label: pricing.rateLabel ?? "fallback rate from the rules file",
   };
 }
