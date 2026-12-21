@@ -133,6 +133,11 @@ export function stateOf(messages: ChatMessage[]): FallbackState {
     if (m.role !== "user") continue;
     const u = m.content;
     const asked = slotsAsked(lastAgent);
+    // A question from the buyer ("what could I buy off-plan?") is not an answer.
+    if (/\?\s*$/.test(u) || /^\s*(what|how|can|could|which|where|why|is it|do you)\b/i.test(u)) {
+      if (s.calcId && s.callbackOffered && s.consent === undefined && YES.test(u)) s.consent = true;
+      continue;
+    }
 
     const res = residencyFrom(u);
     if (res) s.slots.residency = res;
@@ -186,7 +191,7 @@ export function resultSentence(r: Record<string, number | string>, askedTerm?: n
     : "";
   const head = r.verdict === "not_eligible"
     ? `Right now no mortgage fits: existing debts already take ${r.dbr_percent}% of income, and the limit is ${r.dbr_limit_percent}%.`
-    : `You could borrow up to ${aed(Number(r.max_loan))}, with a down payment of ${aed(Number(r.down_payment))} and a monthly payment of about ${aed(Number(r.monthly_payment))} at an illustrative ${r.rate_percent}%. ` +
+    : `You could borrow up to ${aed(Number(r.max_loan))}, with a down payment of ${aed(Number(r.down_payment))} and a monthly payment of about ${aed(Number(r.monthly_payment))} at ${r.rate_percent}%, ${String(r.rate_label).replace(/^Huspy /, "Huspy's ")} rate. ` +
       `At the stress-test rate your debt burden would be ${r.dbr_percent}%, against the ${r.dbr_limit_percent}% limit.`;
   const bind = r.verdict === "needs_larger_down_payment"
     ? ` The ${r.binding_limit === "dbr" ? "debt burden" : "income"} limit binds, so a price up to about ${aed(Number(r.affordable_price))} fits.`

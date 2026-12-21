@@ -1,10 +1,12 @@
 import type { ChatMessage, ToolCall } from "./types.ts";
 
-type Provider = "groq" | "mistral" | "openai";
+type Provider = "groq" | "bedrock" | "mistral" | "openai";
 
 const PROVIDERS: Record<Provider, { baseUrl: string; keyEnv: string; models: string[] }> = {
   // Groq's free tier caps tokens per minute per model, so a busy demo falls through the list.
   groq: { baseUrl: "https://api.groq.com/openai/v1", keyEnv: "GROQ_API_KEY", models: ["openai/gpt-oss-20b", "openai/gpt-oss-120b", "qwen/qwen3.8-27b"] },
+  // Kimi K3.1 on Amazon Bedrock (Sydney): slower, but a separate quota, so the agent keeps talking when Groq is busy.
+  bedrock: { baseUrl: "https://bedrock-runtime.ap-southeast-2.amazonaws.com/openai/v1", keyEnv: "AWS_BEARER_TOKEN_BEDROCK", models: ["global.moonshotai.kimi-k3.1"] },
   mistral: { baseUrl: "https://api.mistral.ai/v1", keyEnv: "MISTRAL_API_KEY", models: ["mistral-small-latest"] },
   openai: { baseUrl: "https://api.openai.com/v1", keyEnv: "OPENAI_API_KEY", models: ["gpt-5.4-mini"] },
 };
@@ -44,7 +46,7 @@ interface Target {
  * provider to one model. Providers without a key are skipped.
  */
 export function llmTargets(): Target[] {
-  const names = (process.env.LLM_PROVIDER ?? "groq,mistral").split(",").map((s) => s.trim()).filter(Boolean) as Provider[];
+  const names = (process.env.LLM_PROVIDER ?? "groq,bedrock").split(",").map((s) => s.trim()).filter(Boolean) as Provider[];
   const out: Target[] = [];
   names.forEach((provider, i) => {
     const p = PROVIDERS[provider];
@@ -62,7 +64,8 @@ const coolingUntil = new Map<string, number>();
 async function callOnce(t: Target, messages: ChatMessage[], tools: ToolSpec[]): Promise<Completion> {
   const started = Date.now();
   // OpenAI's newer models take max_completion_tokens; Groq and Mistral still take max_tokens.
-  const limit = t.provider === "openai" ? { max_completion_tokens: 400 } : { max_tokens: 400 };
+  // Kimi reasons before it answers, so it needs room; OpenAI's newer models take max_completion_tokens.
+  const limit = t.provider === "openai" ? { max_completion_tokens: 400 } : { max_tokens: t.provider === "bedrock" ? 2000 : 400 };
   const body: Record<string, unknown> = { model: t.model, messages, temperature: 0.3, ...limit };
   if (tools.length) Object.assign(body, { tools, tool_choice: "auto" });
   if (t.model.startsWith("openai/gpt-oss")) body.reasoning_effort = "low";
@@ -70,7 +73,7 @@ async function callOnce(t: Target, messages: ChatMessage[], tools: ToolSpec[]): 
     method: "POST",
     headers: { Authorization: `Bearer ${t.key}`, "Content-Type": "application/json" },
     body: JSON.stringify(body),
-    signal: AbortSignal.timeout(20_000),
+    signal: AbortSignal.timeout(t.provider === "bedrock" ? 25_000 : 15_000),
   });
   if (!res.ok) {
     const text = await res.text();
