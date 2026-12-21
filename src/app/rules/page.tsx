@@ -13,7 +13,7 @@ export const metadata = pageMeta(
 
 const evalData = evalJson as EvalReport;
 
-const KIND: Record<string, string> = { regulation: "CBUAE regulation", lender_policy: "Lender policy (assumed)", illustrative: "Illustrative" };
+const KIND: Record<string, string> = { regulation: "CBUAE regulation", lender_policy: "Lender policy (assumed)", illustrative: "Illustrative", live: "Live from Huspy" };
 
 export default function RulesPage() {
   return (

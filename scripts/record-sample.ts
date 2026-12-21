@@ -4,7 +4,7 @@ import { MemoryStore } from "../src/server/memory-store.ts";
 import { GREETING } from "../src/server/prompt.ts";
 
 /** Runs one real call through the agent and saves it for the home page's "Inside one call" panel. */
-const store = new MemoryStore(false);
+const store = new MemoryStore();
 const call = await store.createCall(GREETING);
 const turns = [
   "Hi, I'm an expat living in Dubai Marina, salaried.",

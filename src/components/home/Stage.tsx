@@ -6,8 +6,8 @@ import dynamic from "next/dynamic";
 import { useEffect, useRef, useState } from "react";
 import { Crane } from "@/components/site/Crane";
 import { Slab } from "@/components/site/Slab";
-import { SIM_BUYERS, simResults, targetsFor, tower } from "@/components/three/towerStore";
-import { aed, verdictLabel } from "@/lib/format";
+import { targetsFor, tower, type RecentCalc } from "@/components/three/towerStore";
+import { aed, residencyLabel, verdictLabel } from "@/lib/format";
 
 gsap.registerPlugin(ScrollTrigger);
 
@@ -22,36 +22,56 @@ const CHAPTERS = [
   { k: "Handover", h: "The consultant gets the whole case, not a phone number.", p: "If the buyer wants a call, the tower folds into a lead card: every answer, the stored calculation, the transcript and a short summary, on the broker board in seconds." },
 ];
 
+interface BoardLead { id: string; name: string; preferred_time: string; summary: string; calculation: { input: RecentCalc["input"]; result: RecentCalc["result"] } }
+
+function ago(iso: string) {
+  const m = Math.max(0, Math.round((Date.now() - Date.parse(iso)) / 60000));
+  return m < 60 ? `${m} min ago` : m < 1440 ? `${Math.round(m / 60)} h ago` : `${Math.round(m / 1440)} d ago`;
+}
+
 export function Stage() {
   const [ready, setReady] = useState(false);
+  const [recent, setRecent] = useState<RecentCalc[]>([]);
+  const [lead, setLead] = useState<BoardLead | null>(null);
   const [sim, setSim] = useState(0);
   const [chapter, setChapter] = useState(-1);
   const stage = useRef<HTMLDivElement>(null);
+  const story = useRef<{ a?: RecentCalc; b?: RecentCalc }>({});
 
-  // Hero simulation: synthetic buyers through the real calculator, one every 6.5 s.
+  // Real calls only: the latest calculations and the newest lead on the board.
   useEffect(() => {
+    fetch("/api/recent").then((r) => r.json()).then((d) => {
+      const list: RecentCalc[] = d.calculations ?? [];
+      setRecent(list);
+      story.current = { a: list.find((c) => c.result.verdict === "within_limits") ?? list[0], b: list.find((c) => c.result.verdict !== "within_limits") ?? list[0] };
+    }).catch(() => {});
+    fetch("/api/leads").then((r) => r.json()).then((d) => setLead(d.leads?.[0] ?? null)).catch(() => {});
+  }, []);
+
+  // Hero: replay the latest real calculations, one every 6.5 s.
+  useEffect(() => {
+    if (!recent.length) return;
     let i = 0;
     const show = (n: number) => {
       if (tower.mode !== "sim") return;
-      const b = SIM_BUYERS[n];
-      Object.assign(tower.target, targetsFor(simResults[n], b.input.property_price), { built: 0, voice: 1, rules: 0, fold: 0 });
+      Object.assign(tower.target, targetsFor(recent[n]), { built: 0, voice: 1, rules: 0, fold: 0 });
       setTimeout(() => tower.mode === "sim" && Object.assign(tower.target, { built: 1, voice: 0.35 }), 900);
       setTimeout(() => tower.mode === "sim" && Object.assign(tower.target, { rules: 1 }), 2600);
       setSim(n);
     };
     show(0);
-    const id = setInterval(() => { i = (i + 1) % SIM_BUYERS.length; show(i); }, 6500);
+    const id = setInterval(() => { i = (i + 1) % recent.length; show(i); }, 6500);
     return () => clearInterval(id);
-  }, []);
+  }, [recent]);
 
   // Scroll story: one scrubbed timeline tweening a plain object; targets are derived from it.
   useEffect(() => {
-    const story = { p: 0 };
-    const a = targetsFor(simResults[0], SIM_BUYERS[0].input.property_price);
-    const b = targetsFor(simResults[1], SIM_BUYERS[1].input.property_price);
+    const prog = { p: 0 };
+    const shape = (c?: RecentCalc) => (c ? targetsFor(c) : { minDown: 0.2, carried: 0.8, scale: 1 });
     const apply = () => {
-      const p = story.p;
+      const p = prog.p;
       const T = tower.target;
+      const a = shape(story.current.a), b = shape(story.current.b);
       if (p <= 0.001) {
         if (tower.mode === "story") { tower.mode = "sim"; Object.assign(T, { camHeight: 3.4, camDist: 15, camAngle: 0 }); }
         setChapter(-1);
@@ -70,13 +90,14 @@ export function Stage() {
       gsap.timeline({
         scrollTrigger: { trigger: ".chapters", start: "top top", end: "bottom bottom", scrub: 0.6 },
         onUpdate: apply,
-      }).to(story, { p: 4, ease: "none", duration: 4 });
+      }).to(prog, { p: 4, ease: "none", duration: 4 });
     }, stage);
     return () => { ctx.revert(); tower.mode = "sim"; };
   }, []);
 
-  const buyer = SIM_BUYERS[sim];
-  const r = simResults[sim];
+  const c = recent[sim];
+  const r = c?.result;
+  const L = lead?.calculation;
 
   return (
     <section className="stage" ref={stage}>
@@ -87,17 +108,21 @@ export function Stage() {
           <span><i className="sw glass" />Loan the income carries</span>
           <span><i className="sw coral" />Floors it can't carry</span>
         </div>
-        <div className={`lead-fold ${chapter === 3 ? "on" : ""}`} aria-hidden={chapter !== 3}>
-          <div className="lead-fold-top"><span className="tag ink">New lead</span><span className="mono">BT-7K2Q</span></div>
-          <strong>Odile V. · Expat resident</strong>
-          <dl>
-            <div><dt>Income</dt><dd>{aed(15000)}/mo</dd></div>
-            <div><dt>Price</dt><dd>{aed(2_200_000)}</dd></div>
-            <div><dt>Max loan</dt><dd>{aed(simResults[1].max_loan)}</dd></div>
-            <div><dt>Fits up to</dt><dd>{aed(simResults[1].affordable_price)}</dd></div>
-          </dl>
-          <p>DBR binds at the stress rate. Open to a larger down payment. Callback tomorrow 11:00.</p>
-          <span className="mono small">synthetic lead</span>
+        <div className={`lead-fold ${chapter === 3 && lead ? "on" : ""}`} aria-hidden={chapter !== 3}>
+          {lead && L && (
+            <>
+              <div className="lead-fold-top"><span className="tag ink">Latest lead</span><span className="mono">{lead.id}</span></div>
+              <strong>{lead.name.split(" ")[0]} · {residencyLabel(L.input.residency)}</strong>
+              <dl>
+                <div><dt>Income</dt><dd>{aed(L.input.monthly_income)}/mo</dd></div>
+                <div><dt>Price</dt><dd>{aed(L.input.property_price)}</dd></div>
+                <div><dt>Max loan</dt><dd>{aed(L.result.max_loan)}</dd></div>
+                <div><dt>Callback</dt><dd>{lead.preferred_time}</dd></div>
+              </dl>
+              <p>{lead.summary}</p>
+              <span className="mono small">from a real call on this site</span>
+            </>
+          )}
         </div>
       </div>
 
@@ -119,16 +144,26 @@ export function Stage() {
             </div>
           </div>
           <aside className="hud plate" aria-live="polite">
-            <div className="hud-top"><span className="tag">Simulation</span><span className="mono small">synthetic buyer {sim + 1}/{SIM_BUYERS.length} · real calculator</span></div>
-            <div className="hud-who">{buyer.label}</div>
-            <div className="hud-facts mono">{aed(buyer.input.monthly_income)}/mo · debts {aed(buyer.input.monthly_debts)} · price {aed(buyer.input.property_price)}</div>
-            <dl className="hud-grid">
-              <div><dt>Max loan</dt><dd>{aed(r.max_loan)}</dd></div>
-              <div><dt>Down payment</dt><dd>{aed(r.down_payment)}</dd></div>
-              <div><dt>Monthly</dt><dd>{aed(r.monthly_payment)}</dd></div>
-              <div><dt>DBR at {r.stress_rate_percent}%</dt><dd className={r.dbr_if_full_ltv_percent > 50 ? "bad" : ""}>{r.dbr_if_full_ltv_percent}%</dd></div>
-            </dl>
-            <div className={`hud-verdict ${r.verdict}`}>{verdictLabel(r.verdict)} · LTV {r.ltv_percent}%</div>
+            {c && r ? (
+              <>
+                <div className="hud-top"><span className="tag gold">Live</span><span className="mono small">real call {sim + 1}/{recent.length} · {ago(c.created_at)}</span></div>
+                <div className="hud-who">{residencyLabel(c.input.residency)}, {c.input.is_first_home ? "first home" : "second home"}, {c.input.is_off_plan ? "off-plan" : "ready"}</div>
+                <div className="hud-facts mono">{aed(c.input.monthly_income)}/mo · debts {aed(c.input.monthly_debts)} · price {aed(c.input.property_price)}</div>
+                <dl className="hud-grid">
+                  <div><dt>Max loan</dt><dd>{aed(r.max_loan)}</dd></div>
+                  <div><dt>Down payment</dt><dd>{aed(r.down_payment)}</dd></div>
+                  <div><dt>Monthly at {r.rate_percent}%</dt><dd>{aed(r.monthly_payment)}</dd></div>
+                  <div><dt>DBR at {r.stress_rate_percent}%</dt><dd className={r.dbr_if_full_ltv_percent > 50 ? "bad" : ""}>{r.dbr_if_full_ltv_percent}%</dd></div>
+                </dl>
+                <div className={`hud-verdict ${r.verdict}`}>{verdictLabel(r.verdict)} · LTV {r.ltv_percent}%{r.huspy_loan_amount ? ` · Huspy's calculator: ${aed(r.huspy_loan_amount)}` : ""}</div>
+              </>
+            ) : (
+              <>
+                <div className="hud-top"><span className="tag gold">Live</span><span className="mono small">latest real calls</span></div>
+                <div className="hud-who">No calls yet.</div>
+                <div className="hud-facts">Call Noor and your calculation appears here and on the tower.</div>
+              </>
+            )}
           </aside>
         </div>
 

@@ -1,9 +1,8 @@
 import pg from "pg";
-import type { PrequalInput, PrequalResult } from "../core/calculator.ts";
+import type { PrequalInput } from "../core/calculator.ts";
 import { newCalcId, newCallId, newLeadId } from "./ids.ts";
-import { SEED_LEADS, seedCalculation } from "./seed.ts";
 import { transcriptOf } from "./transcript.ts";
-import type { Calculation, Call, ChatMessage, Lead, LeadStatus, LeadView, Store } from "./types.ts";
+import type { Calculation, Call, StoredResult, ChatMessage, Lead, LeadStatus, LeadView, Store } from "./types.ts";
 
 const SCHEMA = `
 create table if not exists bt_calls (
@@ -58,19 +57,9 @@ export class PgStore implements Store {
       await client.query("begin");
       await client.query("select pg_advisory_xact_lock(4620)");
       await client.query(SCHEMA);
-      const { rows } = await client.query("select count(*)::int as n from bt_leads");
-      if (rows[0].n === 0) {
-        for (const s of SEED_LEADS) {
-          const at = new Date(Date.now() - s.minutesAgo * 60_000);
-          const calcId = newCalcId();
-          await client.query("insert into bt_calculations (id, input, result, created_at) values ($1,$2,$3,$4)", [calcId, s.input, seedCalculation(s), at]);
-          await client.query(
-            `insert into bt_leads (id, calc_id, name, phone, preferred_time, summary, status, synthetic, seed_transcript, created_at, updated_at)
-             values ($1,$2,$3,$4,$5,$6,$7,true,$8,$9,$9)`,
-            [newLeadId(), calcId, s.name, s.phone, s.preferred_time, s.summary, s.status, JSON.stringify(s.transcript), at],
-          );
-        }
-      }
+      // Earlier versions seeded synthetic leads; the board now shows real calls only.
+      await client.query("delete from bt_leads where synthetic = true");
+      await client.query("delete from bt_calculations c where c.call_id is null and not exists (select 1 from bt_leads l where l.calc_id = c.id)");
       await client.query("commit");
     } catch (e) {
       await client.query("rollback");
@@ -100,7 +89,7 @@ export class PgStore implements Store {
     await this.q("update bt_calls set messages = $2 where id = $1", [callId, JSON.stringify(messages)]);
   }
 
-  async saveCalculation(callId: string | null, input: PrequalInput, result: PrequalResult) {
+  async saveCalculation(callId: string | null, input: PrequalInput, result: StoredResult) {
     const { rows } = await this.q("insert into bt_calculations (id, call_id, input, result) values ($1,$2,$3,$4) returning *", [newCalcId(), callId, input, result]);
     return this.toCalc(rows[0]);
   }
@@ -135,6 +124,11 @@ export class PgStore implements Store {
   async listLeads(limit = 60) {
     const { rows } = await this.q(`${this.viewSql} order by l.created_at desc limit $1`, [limit]);
     return rows.map((r) => this.toView(r));
+  }
+
+  async recentCalculations(limit = 12) {
+    const { rows } = await this.q("select * from bt_calculations where call_id is not null order by created_at desc limit $1", [limit]);
+    return rows.map((r) => this.toCalc(r));
   }
 
   async getLead(id: string) {

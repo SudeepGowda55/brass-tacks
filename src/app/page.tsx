@@ -1,4 +1,5 @@
 import { Amortisation } from "@/components/home/Amortisation";
+import { huspyRates } from "@/server/huspy";
 import { Stage } from "@/components/home/Stage";
 import { Crane } from "@/components/site/Crane";
 import { Slab } from "@/components/site/Slab";
@@ -24,7 +25,10 @@ const PLUGS = [
   { k: "Spain and Italy", p: "The limits live in one JSON file. A second rules file for Banco de España or Banca d'Italia guidance changes the numbers without touching the agent." },
 ];
 
-export default function Home() {
+export const revalidate = 3600;
+
+export default async function Home() {
+  const rates = await huspyRates();
   return (
     <main className="home">
       <Stage />
@@ -62,7 +66,7 @@ export default function Home() {
         </div>
       </section>
 
-      <section className="sec wrap"><Amortisation /></section>
+      <section className="sec wrap"><Amortisation rate={rates.headline.percent / 100} label={`Huspy's ${rates.headline.label} rate of ${rates.headline.percent}%`} /></section>
 
       <section className="sec wrap">
         <span className="tag glass">Where it plugs in</span>
@@ -79,7 +83,7 @@ export default function Home() {
 
       <section className="sec wrap cta">
         <Crane as="h2" text="Talk to it. Then open the board." className="sec-title big" />
-        <p className="sec-copy">Use your microphone or type. Say you are an expat earning AED 35,000 a month with a AED 3,000 car loan, looking at a AED 2.2 million first home. Then ask for a callback and watch the card land.</p>
+        <p className="sec-copy">Use your microphone or type. Answer the questions about your own plans, ask which Huspy projects fit your budget, then ask for a callback and watch the card land on the board.</p>
         <div className="hero-cta">
           <Slab href="/call" variant="gold">Call Noor <span aria-hidden="true">→</span></Slab>
           <Slab href="/rules" variant="ghost">Read the rules file</Slab>

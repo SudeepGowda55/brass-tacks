@@ -446,3 +446,9 @@ main { padding-top: 64px; }
 .api-grid { display: grid; grid-template-columns: 1.2fr 1fr; gap: 14px; }
 .code { margin: 0; padding: 18px; font-size: 12.5px; white-space: pre; overflow-x: auto; background: var(--ink); color: #c9f7f2; }
 @media (max-width: 900px) { .rt, .api-grid { grid-template-columns: 1fr; } }
+
+.huspy-check, .huspy-projects { margin: 12px 0; padding: 10px 12px; border-radius: var(--radius); background: rgba(255,194,61,.14); border: 1px solid rgba(224,154,0,.35); font-size: 13px; }
+.huspy-check p { margin: 6px 0 0; }
+.huspy-projects ul { list-style: none; padding: 0; margin: 6px 0 0; display: grid; gap: 4px; }
+.huspy-projects a { font-weight: 600; }
+.huspy-projects span { color: var(--ink-soft); }

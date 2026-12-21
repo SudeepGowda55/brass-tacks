@@ -1,7 +1,8 @@
 "use client";
 
 import { useCallback, useEffect, useRef, useState } from "react";
-import type { PrequalInput, PrequalResult } from "@/core/calculator";
+import type { PrequalInput } from "@/core/calculator";
+import type { StoredResult } from "@/server/types";
 import { toSpeech } from "@/core/speech";
 import { Slab } from "@/components/site/Slab";
 import { aed, residencyLabel, verdictLabel } from "@/lib/format";
@@ -30,7 +31,7 @@ export function CallConsole() {
   const [text, setText] = useState("");
   const [voiceOn, setVoiceOn] = useState(true);
   const [handsFree, setHandsFree] = useState(true);
-  const [calc, setCalc] = useState<{ input: PrequalInput; result: PrequalResult & { calc_id: string } } | null>(null);
+  const [calc, setCalc] = useState<{ input: PrequalInput; result: StoredResult & { calc_id: string } } | null>(null);
   const [lead, setLead] = useState<string | null>(null);
   const [notice, setNotice] = useState<string | null>(null);
   const [demoVoice, setDemoVoice] = useState(false);
@@ -90,7 +91,7 @@ export function CallConsole() {
       if (!res.ok) { setNotice(data.error ?? "Something went wrong."); setPhase("idle"); return; }
       for (const ev of data.events as ToolEvent[]) {
         push({ role: "tool", event: ev });
-        if (ev.name === "calculate_prequalification" && ev.ok) setCalc({ input: ev.args as PrequalInput, result: ev.result as unknown as PrequalResult & { calc_id: string } });
+        if (ev.name === "calculate_prequalification" && ev.ok) setCalc({ input: ev.args as PrequalInput, result: ev.result as unknown as StoredResult & { calc_id: string } });
         if (ev.name === "book_callback" && ev.ok) setLead(String(ev.result.lead_id));
       }
       push({ role: "assistant", text: data.reply, model: data.model, ms: data.llm_ms });
@@ -208,7 +209,7 @@ export function CallConsole() {
           </div>
         )}
         {(notice || voice.error) && <p className="notice" role="status">{notice ?? voice.error}</p>}
-        <p className="fine">Synthetic demo. Don&apos;t give a real phone number; the board is public and shows numbers masked.</p>
+        <p className="fine">Public demo: the board is visible to everyone, so phone numbers are masked. Use a number you're happy to share.</p>
       </section>
 
       <section className="log plate" aria-label="Transcript" aria-live="polite">
@@ -249,7 +250,7 @@ export function CallConsole() {
             <dl className="case-grid">
               <div><dt>Max loan</dt><dd>{aed(r.max_loan)}</dd></div>
               <div><dt>Down payment</dt><dd>{aed(r.down_payment)}</dd></div>
-              <div><dt>Monthly ({r.rate_percent}%)</dt><dd>{aed(r.monthly_payment)}</dd></div>
+              <div><dt>Monthly ({r.rate_percent}%, {r.rate_label})</dt><dd>{aed(r.monthly_payment)}</dd></div>
               <div><dt>DBR at {r.stress_rate_percent}%</dt><dd className={r.dbr_ok ? "" : "bad"}>{r.dbr_percent}%</dd></div>
               <div><dt>LTV</dt><dd>{r.ltv_percent}%</dd></div>
               <div><dt>Term</dt><dd>{r.term_years} yrs</dd></div>
@@ -261,6 +262,18 @@ export function CallConsole() {
               <div className="dbr-limit" style={{ left: "50%" }}><span>50% limit</span></div>
               <span className="dbr-lab mono">DBR if borrowing the full {r.ltv_percent}%: {r.dbr_if_full_ltv_percent}%</span>
             </div>
+            {r.huspy_check && (
+              <div className="huspy-check">
+                <span className="tag gold">Live · huspy.com</span>
+                <p>Huspy&apos;s own affordability calculator, asked for the same buyer: <b className="mono">{aed(r.huspy_check.loan_amount)}</b> maximum loan (ours, with the LTV cap and the stress test: <b className="mono">{aed(r.max_loan)}</b>).</p>
+              </div>
+            )}
+            {!!r.huspy_projects?.length && (
+              <div className="huspy-projects">
+                <span className="mono small">Huspy projects within budget (off-plan, live):</span>
+                <ul>{r.huspy_projects.map((p) => <li key={p.url}><a href={p.url} target="_blank" rel="noreferrer">{p.name}</a> <span>{p.area} · from {aed(p.min_price)}{p.handover ? ` · handover ${p.handover}` : ""}</span></li>)}</ul>
+              </div>
+            )}
             <ul className="answers">
               <li><span>Residency</span><b>{residencyLabel(calc!.input.residency)}</b></li>
               <li><span>Income</span><b>{aed(calc!.input.monthly_income)}/mo</b></li>

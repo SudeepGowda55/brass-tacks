@@ -1,6 +1,6 @@
 "use client";
 
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { prequalify, type PrequalInput } from "@/core/calculator";
 import { aed, verdictLabel } from "@/lib/format";
 
@@ -10,7 +10,11 @@ const FLOORS = 20;
 /** The agent's calculator, running in the browser from the same module the server uses. */
 export function RuleTester() {
   const [v, setV] = useState<PrequalInput>(START);
-  const r = useMemo(() => { try { return prequalify(v); } catch { return null; } }, [v]);
+  const [rate, setRate] = useState<{ rate: number; rateLabel: string } | null>(null);
+  useEffect(() => {
+    fetch("/api/rates").then((x) => x.json()).then((d) => setRate({ rate: d.headline.percent / 100, rateLabel: `Huspy ${d.headline.label}` })).catch(() => {});
+  }, []);
+  const r = useMemo(() => { try { return prequalify(v, undefined, rate ?? undefined); } catch { return null; } }, [v, rate]);
   const set = <K extends keyof PrequalInput>(k: K, x: PrequalInput[K]) => setV((s) => ({ ...s, [k]: x }));
   const num = (k: "monthly_income" | "monthly_debts" | "property_price" | "age" | "term_years", label: string, min: number, max: number, step: number) => (
     <label className="rt-field">
@@ -53,7 +57,7 @@ export function RuleTester() {
               <div><dt>Max loan</dt><dd>{aed(r.max_loan)}</dd></div>
               <div><dt>Binding limit</dt><dd>{r.binding_limit}</dd></div>
               <div><dt>Down payment</dt><dd>{aed(r.down_payment)}</dd></div>
-              <div><dt>Monthly</dt><dd>{aed(r.monthly_payment)}</dd></div>
+              <div><dt>Monthly at {r.rate_percent}%</dt><dd>{aed(r.monthly_payment)}</dd></div>
               <div><dt>LTV</dt><dd>{r.ltv_percent}%</dd></div>
               <div><dt>DBR at {r.stress_rate_percent}%</dt><dd className={r.dbr_ok ? "" : "bad"}>{r.dbr_percent}%</dd></div>
               <div><dt>Term allowed</dt><dd>{r.term_years} yrs</dd></div>

@@ -73,7 +73,7 @@ interface Row {
 }
 const rows: Row[] = [];
 for (const p of PERSONAS.filter((x) => !only || x.id === only).slice(0, limit)) {
-  const store = new MemoryStore(false);
+  const store = new MemoryStore();
   const call = await store.createCall(GREETING);
   const events: ToolEvent[] = [];
   const replies: string[] = [];

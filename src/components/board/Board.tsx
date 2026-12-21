@@ -85,7 +85,7 @@ export function Board() {
                     >
                       <div className="card-top">
                         <span className="mono small">{l.id}</span>
-                        {l.synthetic ? <span className="tag">synthetic</span> : <span className="tag gold">from a call</span>}
+                        <span className="tag gold">from a call</span>
                       </div>
                       <h3>{l.name}</h3>
                       <p className="card-sub">{residencyLabel(inp.residency)} · {inp.is_off_plan ? "off-plan" : "ready"} · {aed(inp.property_price)}</p>
@@ -137,7 +137,7 @@ export function Board() {
                   ["LTV", `${open.calculation.result.ltv_percent}% (${open.calculation.result.ltv_rule})`],
                   ["Maximum loan", `${aed(open.calculation.result.max_loan)} (binding: ${open.calculation.result.binding_limit})`],
                   ["Down payment", aed(open.calculation.result.down_payment)],
-                  ["Monthly payment", `${aed(open.calculation.result.monthly_payment)} at ${open.calculation.result.rate_percent}%`],
+                  ["Monthly payment", `${aed(open.calculation.result.monthly_payment)} at ${open.calculation.result.rate_percent}% (${open.calculation.result.rate_label ?? "rate"})`],
                   ["DBR at stress rate", `${open.calculation.result.dbr_percent}% at ${open.calculation.result.stress_rate_percent}% (full LTV: ${open.calculation.result.dbr_if_full_ltv_percent}%)`],
                   ["Price that fits", aed(open.calculation.result.affordable_price)],
                   ["Cash needed", aed(open.calculation.result.upfront_costs.total_cash_needed)],
@@ -145,6 +145,18 @@ export function Board() {
               </tbody>
             </table>
             <ul className="notes">{open.calculation.result.notes.map((n, i) => <li key={i}><span className="tag">{n.rule_id}</span> {n.text}</li>)}</ul>
+            {open.calculation.result.huspy_check && (
+              <div className="huspy-check">
+                <span className="tag gold">Live · huspy.com</span>
+                <p>Huspy&apos;s own affordability calculator, asked for the same buyer: <b className="mono">{aed(open.calculation.result.huspy_check.loan_amount)}</b> maximum loan (ours, with the LTV cap and the stress test: <b className="mono">{aed(open.calculation.result.max_loan)}</b>).</p>
+              </div>
+            )}
+            {!!open.calculation.result.huspy_projects?.length && (
+              <div className="huspy-projects">
+                <span className="mono small">Huspy projects within budget (off-plan, live):</span>
+                <ul>{open.calculation.result.huspy_projects.map((p) => <li key={p.url}><a href={p.url} target="_blank" rel="noreferrer">{p.name}</a> <span>{p.area} · from {aed(p.min_price)}{p.handover ? ` · handover ${p.handover}` : ""}</span></li>)}</ul>
+              </div>
+            )}
             <h3>Transcript</h3>
             <div className="mini-log">
               {open.transcript.map((t, i) => <p key={i} className={t.role}><b className="mono">{t.role === "user" ? "Buyer" : "Noor"}</b> {t.text}</p>)}

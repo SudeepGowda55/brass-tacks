@@ -9,11 +9,10 @@ import { aed } from "@/lib/format";
 gsap.registerPlugin(ScrollTrigger);
 
 const LOAN = 1_760_000;
-const RATE = 0.0449;
 const YEARS = 25;
 
 /** The demo buyer's loan, year by year: scrolling draws the balance down and counts what the bank is paid. */
-export function Amortisation() {
+export function Amortisation({ rate: RATE, label }: { rate: number; label: string }) {
   const root = useRef<HTMLDivElement>(null);
   const [year, setYear] = useState(0);
   const pay = monthlyPayment(LOAN, RATE, YEARS);
@@ -57,8 +56,8 @@ export function Amortisation() {
       <div className="amort-head">
         <div>
           <span className="tag glass">The maths, by year</span>
-          <h2 className="sec-title">AED 1,760,000 over 25 years at an illustrative 4.49%.</h2>
-          <p className="sec-copy">The calculator uses the standard amortisation formula, P × r / (1 − (1 + r)<sup>−n</sup>). Scroll to run the loan. The agent quotes the monthly figure; this is what sits behind it.</p>
+          <h2 className="sec-title">AED 1,760,000 over 25 years at {label}.</h2>
+          <p className="sec-copy">The rate is read live from huspy.com. The loan is 80% of a AED 2.2 million first home. The calculator uses the standard amortisation formula, P × r / (1 − (1 + r)<sup>−n</sup>). Scroll to run the loan. The agent quotes the monthly figure; this is what sits behind it.</p>
         </div>
         <dl className="amort-stats tabular">
           <div><dt>Year</dt><dd>{yi}</dd></div>
