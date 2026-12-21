@@ -30,6 +30,22 @@ function contextOf(history: ChatMessage[]) {
   return { buyerText: said("user"), agentText: said("assistant") };
 }
 
+const spell = (id: string) => id.replace("-", "").split("").join(" ").replace(/^B T /, "B T dash ");
+
+/**
+ * The model may only say what the tools did. A booking claim without a booked lead is replaced with the next real
+ * step, and any spoken reference is corrected to the lead id the server actually created.
+ */
+export function guardClaims(reply: string, events: ToolEvent[], leadId: string | null): string {
+  const claimsBooking = /\b(booked|scheduled|reference|confirmed your callback)\b|\bB ?T ?(dash|-)/i.test(reply);
+  if (claimsBooking && !leadId) {
+    const asked = events.some((e) => e.name === "book_callback");
+    return asked ? "I couldn't book that yet. What name, phone number and time should the consultant use?" : "Happy to book that. What name should the consultant ask for?";
+  }
+  if (leadId) reply = reply.replace(/\bB\s*T\s*(?:dash|-)\s*(?:[0-9A-Z]\s*){3}[0-9A-Z]\b/g, spell(leadId)).replace(/\bBT-[0-9A-Z]{4}\b/g, leadId);
+  return reply.replace(/\s+/g, " ").trim();
+}
+
 /**
  * Spoken replies end at the first question: one question per turn is easier to answer on a call, and it also
  * trims the run-on repeats open models sometimes produce ("…off-plan?And could you share…").
@@ -96,6 +112,7 @@ export async function runTurn(store: Store, callId: string, userText: string): P
   }
 
   if (!reply) reply = "Sorry, I lost my train of thought. Could you say that again?";
+  reply = guardClaims(reply, events, (await store.getCall(callId))?.lead_id ?? null);
   history.push({ role: "assistant", content: reply });
   await store.saveMessages(callId, history);
 

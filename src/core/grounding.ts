@@ -41,6 +41,18 @@ export function numbersSaid(text: string): number[] {
   return [...out, ...wordsToNumbers(text)];
 }
 
+/** Which callback details (name, phone) the model filled in without the buyer having said them. */
+export function ungroundedContact(name: string, phone: string, buyerText: string): string[] {
+  const words = new Set(buyerText.toLowerCase().match(/[\p{L}']+/gu) ?? []);
+  const digits = buyerText.replace(/\D/g, "");
+  const missing: string[] = [];
+  const nameTokens = name.toLowerCase().match(/[\p{L}']+/gu) ?? [];
+  if (!nameTokens.length || !nameTokens.every((t) => words.has(t))) missing.push("name");
+  const phoneDigits = phone.replace(/\D/g, "");
+  if (phoneDigits.length < 7 || !digits.includes(phoneDigits.slice(-7))) missing.push("phone");
+  return missing;
+}
+
 const close = (a: number, b: number) => Math.abs(a - b) <= Math.max(1, Math.abs(b) * 0.001);
 
 /**

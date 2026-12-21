@@ -1,6 +1,6 @@
 import { z } from "zod";
 import { prequalify, type PrequalInput } from "../core/calculator.ts";
-import { numbersSaid, ungroundedFields } from "../core/grounding.ts";
+import { numbersSaid, ungroundedContact, ungroundedFields } from "../core/grounding.ts";
 import { RULES } from "../core/rules.ts";
 import { huspyEligibility, huspyRates, projectsThatFit } from "./huspy.ts";
 import type { ToolSpec } from "./llm.ts";
@@ -158,6 +158,8 @@ export async function runTool(store: Store, callId: string, name: string, rawArg
     const calc = await store.getCalculation(parsed.data.calc_id);
     if (!calc || calc.call_id !== callId) return fail("unknown calc_id for this call: run calculate_prequalification first");
     if (!phoneDigitsOk(parsed.data.phone)) return fail("phone number should have 7 to 15 digits");
+    const notSaid = ungroundedContact(parsed.data.name, parsed.data.phone, ctx.buyerText);
+    if (notSaid.length) return fail(`not booked: the buyer has not said their ${notSaid.join(" or ")} yet. Ask for it; never make one up.`);
     const { lead, created } = await store.createLead({
       call_id: callId, calc_id: calc.id, name: parsed.data.name.trim(), phone: parsed.data.phone.trim(),
       preferred_time: parsed.data.preferred_time.trim(), summary: parsed.data.summary.trim(), synthetic: false,

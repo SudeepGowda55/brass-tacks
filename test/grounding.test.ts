@@ -36,3 +36,15 @@ test("rules fallback reads a stacked callback answer", async () => {
   assert.equal(s.time, "tomorrow at 11 am");
   assert.equal(s.name, "Manvith Rao");
 });
+
+test("the agent can't claim a booking the server didn't make", async () => {
+  const { guardClaims } = await import("../src/server/agent.ts");
+  assert.match(guardClaims("Thank you, John. Your callback is scheduled. B T dash 7 K 2 Q.", [], null), /What name should the consultant ask for/);
+  assert.equal(guardClaims("Booked. Your reference is B T dash 7 K 2 Q.", [], "BT-HYR5"), "Booked. Your reference is B T dash H Y R 5.");
+});
+
+test("a callback needs the name and phone the buyer actually gave", async () => {
+  const { ungroundedContact } = await import("../src/core/grounding.ts");
+  assert.deepEqual(ungroundedContact("John Doe", "0501234567", "Yes, please book a callback."), ["name", "phone"]);
+  assert.deepEqual(ungroundedContact("Manvith Rao", "050 0000 0199", "Manvith Rao, 050-0000-0199, tomorrow at 11"), []);
+});
