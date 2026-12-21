@@ -1,0 +1,101 @@
+<!doctype html>
+<html><head><meta charset="utf-8">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Alexandria:wght@700;800&family=Wix+Madefor+Text:wght@500;600&family=Source+Code+Pro:wght@500;600&display=block" rel="stylesheet">
+<style>
+  html, body { margin: 0; width: 1920px; height: 1080px; overflow: hidden; }
+  body { background: linear-gradient(180deg, #3fd2c9 0%, #0bb0a9 45%, #078f8a 100%); font-family: "Wix Madefor Text", sans-serif; color: #032327; }
+  .scene { position: absolute; inset: 0; display: none; }
+  .big { font: 800 150px/0.95 "Alexandria", sans-serif; letter-spacing: -0.04em; margin: 0; }
+  .mid { font: 800 84px/1 "Alexandria", sans-serif; letter-spacing: -0.035em; margin: 0; }
+  .w { display: inline-block; position: relative; }
+  .w::before { content: ""; position: absolute; left: 50%; bottom: 100%; width: 2px; height: 1200px; margin-left: -1px; background: linear-gradient(180deg, transparent, #032327 70%); opacity: var(--cable, 0); }
+  .white { color: #fff; text-shadow: 0 3px 0 rgba(3,35,39,.25); }
+  .plate { position: absolute; background: #fff; border-radius: 8px; box-shadow: 0 2px 0 rgba(3,35,39,.08), 0 40px 80px -30px rgba(3,35,39,.6); overflow: hidden; }
+  .plate img { display: block; width: 100%; height: 100%; object-fit: cover; }
+  .tag { display: inline-block; font: 600 22px "Source Code Pro", monospace; letter-spacing: .06em; text-transform: uppercase; padding: 10px 16px; border-radius: 4px; background: #032327; color: #fff; }
+  .tag.gold { background: #ffc23d; color: #032327; }
+  .chip { display: inline-block; font: 600 34px "Wix Madefor Text"; padding: 18px 26px; margin: 0 16px 16px 0; border-radius: 6px; background: #fff; box-shadow: 0 8px 0 #8fd9d4; }
+  .chip b { color: #e09a00; }
+  .mark { display: inline-grid; grid-template-rows: repeat(4, 1fr); gap: 6px; width: 70px; height: 70px; vertical-align: middle; margin-right: 26px; }
+  .mark i { display: block; background: #032327; border-radius: 3px; } .mark i:nth-child(1) { width: 55%; margin: auto; } .mark i:nth-child(2) { width: 75%; margin: auto; } .mark i:nth-child(4) { background: #e09a00; }
+  .url { font: 600 40px "Source Code Pro", monospace; background: #fff; padding: 14px 24px; border-radius: 6px; display: inline-block; }
+  .small { font: 500 26px "Source Code Pro", monospace; color: #1b4a4d; }
+</style></head>
+<body>
+  <section class="scene" id="s0">
+    <div style="position:absolute;left:160px;top:330px">
+      <p class="big"><span class="w" id="h0a">11:40</span> <span class="w" id="h0b">pm.</span></p>
+      <p class="big white" style="margin-top:20px"><span class="w" id="h0c">A</span> <span class="w" id="h0d">buyer</span> <span class="w" id="h0e">calls.</span></p>
+    </div>
+  </section>
+  <section class="scene" id="s1">
+    <div class="plate" id="p1" style="right:120px;top:120px;width:980px;height:552px"><img id="f1"></div>
+    <div style="position:absolute;left:120px;top:300px;width:700px">
+      <div id="t1a"><span class="mark"><i></i><i></i><i></i><i></i></span><span class="mid" style="vertical-align:middle">Brass Tacks</span></div>
+      <p id="t1b" style="font:600 48px/1.2 'Wix Madefor Text';margin:40px 0 0">Mortgage pre-qualification by voice, for UAE home buyers.</p>
+    </div>
+  </section>
+  <section class="scene" id="s2">
+    <div class="plate" id="p2" style="left:120px;top:90px;width:1180px;height:664px"><img id="f2"></div>
+    <div style="position:absolute;right:110px;top:250px;width:470px">
+      <span class="tag gold" id="t2a">Live call</span>
+      <p class="mid" id="t2b" style="font-size:72px;margin-top:30px">Noor asks.</p>
+      <p class="mid white" id="t2c" style="font-size:72px;margin-top:10px">The code does the maths.</p>
+    </div>
+  </section>
+  <section class="scene" id="s3">
+    <div class="plate" id="p3" style="right:110px;top:110px;width:900px;height:860px"><img id="f3" style="object-position:right top"></div>
+    <div style="position:absolute;left:120px;top:200px;width:820px">
+      <span class="tag" id="t3a">Live from huspy.com</span>
+      <div style="margin-top:46px">
+        <div class="chip" id="c1"><b>3.99%</b> Huspy's own rate</div>
+        <div class="chip" id="c2">Huspy's calculator, <b>side by side</b></div>
+        <div class="chip" id="c3">Huspy projects <b>in budget</b></div>
+      </div>
+    </div>
+  </section>
+  <section class="scene" id="s4">
+    <div class="plate" id="p4" style="left:120px;top:110px;width:1200px;height:675px"><img id="f4"></div>
+    <div style="position:absolute;right:110px;top:300px;width:440px">
+      <p class="mid" id="t4a" style="font-size:70px">A complete case</p>
+      <p class="mid white" id="t4b" style="font-size:70px;margin-top:10px">for the consultant.</p>
+    </div>
+  </section>
+  <section class="scene" id="s5">
+    <div style="position:absolute;left:0;right:0;top:300px;text-align:center">
+      <div id="t5a"><span class="mark" style="width:100px;height:100px"><i></i><i></i><i></i><i></i></span><span class="big" style="vertical-align:middle">Brass Tacks</span></div>
+      <p id="t5b" style="margin-top:60px"><span class="url">brass-tacks.sudeepgowda.tech</span></p>
+      <p class="small" id="t5c" style="margin-top:40px">Independent demo · not affiliated with Huspy</p>
+    </div>
+  </section>
+<script>
+  const B = 0.6;
+  const S = [[0, 2.4], [2.4, 5.4], [5.4, 10.2], [10.2, 13.8], [13.8, 16.8], [16.8, 20.4]];
+  const clamp = (x) => Math.max(0, Math.min(1, x));
+  const out = (x) => 1 - Math.pow(1 - x, 3);
+  const back = (x) => { const c = 1.6; return 1 + (c + 1) * Math.pow(x - 1, 3) + c * Math.pow(x - 1, 2); };
+  const $ = (id) => document.getElementById(id);
+  function lower(id, t, t0) { const k = clamp((t - t0) / 0.75); const el = $(id); el.style.transform = `translateY(${(1 - back(k)) * -260}px)`; el.style.opacity = k > 0 ? 1 : 0; el.style.setProperty('--cable', k < 1 ? 0.55 : Math.max(0, 0.55 - (t - t0 - 0.75) * 2)); }
+  function rise(id, t, t0, d = 0.5) { const k = out(clamp((t - t0) / d)); const el = $(id); el.style.opacity = k; el.style.transform = `translateY(${(1 - k) * 40}px)`; }
+  function plate(id, t, t0, t1) { const k = out(clamp((t - t0) / 0.6)); const z = 1 + 0.04 * clamp((t - t0) / (t1 - t0)); const el = $(id); el.style.opacity = k; el.style.transform = `translateY(${(1 - k) * 60}px) scale(${z})`; }
+  window.FRAMES = {};
+  window.render = async (t) => {
+    let si = S.findIndex(([a, b]) => t >= a && t < b); if (si < 0) si = S.length - 1;
+    document.querySelectorAll('.scene').forEach((s, i) => s.style.display = i === si ? 'block' : 'none');
+    const [a, b] = S[si], u = t - a;
+    if (si === 0) { lower('h0a', t, 0.15); lower('h0b', t, 0.35); lower('h0c', t, 0.9); lower('h0d', t, 1.05); lower('h0e', t, 1.2); }
+    if (si === 1) { plate('p1', t, a, b); rise('t1a', t, a + 0.3); rise('t1b', t, a + 0.9); }
+    if (si === 2) { plate('p2', t, a, b); rise('t2a', t, a + 0.3); rise('t2b', t, a + 0.6); rise('t2c', t, a + 1.2); }
+    if (si === 3) { plate('p3', t, a, b); rise('t3a', t, a + 0.2); rise('c1', t, a + 0.6); rise('c2', t, a + 1.2); rise('c3', t, a + 1.8); }
+    if (si === 4) { plate('p4', t, a, b); rise('t4a', t, a + 0.4); rise('t4b', t, a + 0.9); }
+    if (si === 5) { rise('t5a', t, a + 0.2, 0.7); rise('t5b', t, a + 0.9); rise('t5c', t, a + 1.4); }
+    const img = $('f' + si);
+    if (img && window.FRAMES[si]) {
+      const list = window.FRAMES[si], k = clamp(u / (b - a));
+      const src = list[Math.min(list.length - 1, Math.floor(k * list.length))];
+      if (img.getAttribute('src') !== src) { img.src = src; await img.decode().catch(() => {}); }
+    }
+  };
+</script>
+</body></html>
