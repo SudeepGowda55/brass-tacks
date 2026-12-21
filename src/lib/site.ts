@@ -1,6 +1,6 @@
 export const SITE = {
   name: "Brass Tacks",
-  url: (process.env.NEXT_PUBLIC_SITE_URL || "https://brass-tacks-omega.vercel.app").replace(/\/$/, ""),
+  url: (process.env.NEXT_PUBLIC_SITE_URL || "https://brass-tacks.sudeepgowda.tech").replace(/\/$/, ""),
   repo: "https://github.com/SudeepGowda55/brass-tacks",
   tagline: "Mortgage pre-qualification by voice, with exact maths",
   description:
