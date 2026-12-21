@@ -47,6 +47,8 @@ interface Target {
  */
 export function llmTargets(): Target[] {
   const names = (process.env.LLM_PROVIDER ?? "groq,bedrock").split(",").map((s) => s.trim()).filter(Boolean) as Provider[];
+  // Bedrock is the safety net whenever its key is configured, even if LLM_PROVIDER names only Groq.
+  if (process.env.AWS_BEARER_TOKEN_BEDROCK && !names.includes("bedrock")) names.push("bedrock");
   const out: Target[] = [];
   names.forEach((provider, i) => {
     const p = PROVIDERS[provider];
