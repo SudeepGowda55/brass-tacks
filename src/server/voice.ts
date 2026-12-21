@@ -1,7 +1,7 @@
 import { toSpeech } from "../core/speech.ts";
 
 // Domain words passed to Whisper as a prompt, so it spells them the way the agent expects.
-const STT_PROMPT = "UAE mortgage call. AED, dirhams, expat, UAE national, non-resident, salaried, self-employed, off-plan, Dubai Marina, Dubai Hills, JVC, 2.2 million, 35,000 a month.";
+const STT_PROMPT = "UAE mortgage call with Huspy. Huspy projects, AED, dirhams, expat, UAE national, non-resident, salaried, self-employed, off-plan, Dubai Marina, Dubai Hills, JVC, 2.2 million, 35,000 a month.";
 
 export async function transcribe(audio: Blob): Promise<{ text: string; ms: number }> {
   const key = process.env.GROQ_API_KEY;
