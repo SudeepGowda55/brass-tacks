@@ -59,11 +59,6 @@ export class PgStore implements Store {
       await client.query(SCHEMA);
       // Earlier versions seeded synthetic leads; the board now shows real calls only.
       await client.query("delete from bt_leads where synthetic = true");
-      // One-time cleanup approved by the owner on 2026-12-21: an invented booking from a buggy test take and duplicate test calls.
-      await client.query(
-        "delete from bt_calls where id in (select call_id from bt_leads where id = any($1::text[]))",
-        [["BT-HYR5", "BT-PZYF", "BT-X7PC", "BT-SCV8", "BT-5N1D", "BT-72V9"]],
-      );
       await client.query("delete from bt_calculations c where c.call_id is null and not exists (select 1 from bt_leads l where l.calc_id = c.id)");
       await client.query("commit");
     } catch (e) {
