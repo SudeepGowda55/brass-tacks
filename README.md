@@ -12,7 +12,7 @@ Every UAE mortgage starts with the same questions: residency, income, debts, pri
 
 | | |
 |---|---|
-| **Talk** | Speak in the browser or type. Speech-to-text is Groq Whisper (`whisper-large-v3-turbo`), the agent is an open model on Groq with tool calling, and the voice is Fish Audio. If the voice service fails, the browser's own voice takes over. |
+| **Talk** | Speak in the browser or type. Speech-to-text is Deepgram Nova-3 (Groq Whisper as backup), the agent is an open model on Groq with tool calling, and the voice is Fish Audio (Deepgram Aura, then the browser's own voice, if it fails). |
 | **Calculate** | `calculate_prequalification` returns the maximum loan, down payment, monthly payment and debt burden ratio at a stress rate, from one JSON rules file (CBUAE LTV bands, 50% DBR, 25-year tenor, 7x/8x income cap). The model reads the numbers back; it never computes them. |
 | **Check** | Before the calculator runs, the server checks that income, debts, price, age and term each appear in what the buyer actually said. A number the model filled in by itself is refused, and the agent has to ask. |
 | **Live Huspy data** | Every calculation runs at the rate Huspy's own calculator shows (read from huspy.com), is checked side by side against Huspy's affordability calculator for the same buyer, and comes with the Huspy projects whose starting price fits the budget. Noor can name them on the call (`find_huspy_projects`). |
@@ -23,14 +23,14 @@ Every UAE mortgage starts with the same questions: residency, income, debts, pri
 
 ```
 browser (mic or keyboard)
-  ├─ POST /api/stt ............ Groq Whisper
+  ├─ POST /api/stt ............ Deepgram Nova-3 (Groq Whisper backup)
   ├─ POST /api/calls/:id/turn . agent loop (server-side)
   │     ├─ model: Groq gpt-oss-20b → gpt-oss-120b → qwen3.8-27b → Kimi K3.1 on Bedrock (falls through on 429/5xx)
   │     ├─ tools: calculate_prequalification · explain_rule · find_huspy_projects · book_callback
   │     │     └─ grounding check → calculator (rules/uae-mortgage.json, Huspy's live rate) → Postgres
   │     │           └─ huspy.com: published rates · affordability calculator · projects (cached)
   │     └─ all models down → rules-only state machine, same tools
-  └─ POST /api/tts ............ Fish Audio (stock voice), browser speech as fallback
+  └─ POST /api/tts ............ Fish Audio (stock voice) → Deepgram Aura → browser speech
 broker board ── GET /api/leads every 3 s ── Postgres (Neon on Vercel; in-memory locally)
 MCP server (stdio) ── same calculator, rules and leads for any MCP client
 ```

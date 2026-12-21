@@ -213,7 +213,7 @@ export function CallConsole() {
       </section>
 
       <section className="log plate" aria-label="Transcript" aria-live="polite">
-        <div className="log-top"><strong>Transcript</strong><span className="mono small">speech → Whisper → agent + tools → voice</span></div>
+        <div className="log-top"><strong>Transcript</strong><span className="mono small">speech → Deepgram → agent + tools → voice</span></div>
         <div className="log-body" ref={log} data-lenis-prevent>
           {!entries.length && <p className="empty">Start a call. Noor will greet you and ask the first question.</p>}
           {entries.map((e) =>

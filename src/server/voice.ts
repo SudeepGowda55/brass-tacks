@@ -47,15 +47,16 @@ async function deepgramTranscribe(audio: Blob): Promise<Transcript> {
   return { text: String(data.results?.channels?.[0]?.alternatives?.[0]?.transcript ?? "").trim(), ms: Date.now() - started, provider: "deepgram" };
 }
 
-/** Groq Whisper first; Deepgram nova-3 when Groq is rate limited, down or not configured. */
+/** Deepgram Nova-3 first; Groq Whisper when Deepgram errors, times out or isn't configured. */
 export async function transcribe(audio: Blob): Promise<Transcript> {
-  try {
-    return await groqTranscribe(audio);
-  } catch (e) {
-    if (!process.env.DEEPGRAM_API_KEY) throw e;
-    console.warn(`[stt] Groq failed, using Deepgram: ${(e as Error).message.slice(0, 120)}`);
-    return deepgramTranscribe(audio);
+  if (process.env.DEEPGRAM_API_KEY) {
+    try {
+      return await deepgramTranscribe(audio);
+    } catch (e) {
+      console.warn(`[stt] Deepgram failed, using Groq Whisper: ${(e as Error).message.slice(0, 120)}`);
+    }
   }
+  return groqTranscribe(audio);
 }
 
 /** Fish Audio first, Deepgram Aura if Fish fails; null means "use the browser's voice". Numbers are spoken as words. */
