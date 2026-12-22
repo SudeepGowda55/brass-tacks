@@ -11,7 +11,7 @@ import type { Residency } from "../core/rules.ts";
 
 const UA = "BrassTacks-demo (+https://github.com/SudeepGowda55/brass-tacks)";
 const SITE = "https://www.huspy.com";
-// Huspy's site reads published content from Storyblok with this public, read-only token (it is in every page it serves).
+// Huspy's site reads published content from Storyblok with this public, read-only token (it is in the script bundle huspy.com serves to every visitor).
 const STORYBLOK = "https://api.storyblok.com/v2/cdn/stories?is_startpage=0&language=ae&starts_with=ae%2Fprojects&version=published&per_page=100&token=FQl4qopcAOgtiDYh15L8Bwtt";
 
 export interface HuspyRate { label: string; percent: number }

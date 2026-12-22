@@ -21,7 +21,7 @@ export default function RulesPage() {
       <header className="page-head">
         <Crane text="The rules file." className="page-title" />
         <p className="sec-copy">
-          Every limit lives in <code>rules/uae-mortgage.json</code>, version {RULES.version}. Change a number there and the calculator, the agent and the board follow without a code change.
+          Every limit lives in <code>rules/uae-mortgage.json</code>, version {RULES.version}. Change a number there and the calculator follows without a code change.
           Source: <a href={RULES.source.url} target="_blank" rel="noreferrer">{RULES.source.title}</a>. {RULES.source.caution}
         </p>
       </header>
@@ -64,7 +64,7 @@ export default function RulesPage() {
 
       <section className="sec">
         <span className="tag glass">API</span>
-        <Crane as="h2" text="REST and MCP, same tools." className="sec-title" />
+        <Crane as="h2" text="REST and MCP, same calculator." className="sec-title" />
         <div className="api-grid">
           <pre className="code plate mono">{`POST /api/calls                 start a call → { call_id, greeting }
 POST /api/calls/:id/turn        { text } → { reply, events[], lead_id }
@@ -73,18 +73,25 @@ POST /api/stt                   multipart audio → { text }   (Deepgram, Whispe
 POST /api/tts                   { text } → audio/mpeg        (Fish Audio)
 POST /api/prequalify            calculator only, no model
 GET  /api/rules                 the rules file
-GET  /api/leads                 broker board
+GET  /api/rates                 Huspy's published rates (live, cached)
+GET  /api/recent                latest calculations (answers only, no names)
+GET  /api/leads                 broker board (phone numbers masked)
 PATCH /api/leads/:id            { status }`}</pre>
-          <pre className="code plate mono">{`# MCP server (stdio), the agent's tools for any MCP client
+          <pre className="code plate mono">{`# MCP server (stdio) for any MCP client
+# the leads tools need DATABASE_URL in .env
 npm run mcp
 
 tools: calculate_prequalification
        explain_rule
+       huspy_rates
+       huspy_projects
        list_leads
        get_lead
 
 { "mcpServers": { "brass-tacks": {
-    "command": "node", "args": ["mcp/server.ts"] } } }`}</pre>
+    "command": "node",
+    "args": ["--env-file-if-exists=.env", "mcp/server.ts"],
+    "cwd": "/path/to/brass-tacks" } } }`}</pre>
         </div>
       </section>
     </main>

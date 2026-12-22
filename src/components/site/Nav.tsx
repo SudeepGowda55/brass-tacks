@@ -36,7 +36,7 @@ export function Footer() {
   return (
     <footer className="foot">
       <div className="wrap">
-        <span>Brass Tacks · independent prototype by Sudeep B D. Not affiliated with Huspy. Rates, Huspy's calculator figures and projects are read live from huspy.com; every lead is a real call.</span>
+        <span>Brass Tacks · independent prototype by Sudeep B D. Not affiliated with Huspy. Rates, Huspy's calculator figures and projects are read live from huspy.com; leads come from calls made on this site, including demo calls.</span>
         <span className="mono">Indication only, not an approval or financial advice. Rules: CBUAE C 31/2013.</span>
       </div>
     </footer>

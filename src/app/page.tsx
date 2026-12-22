@@ -19,7 +19,7 @@ export const metadata = {
 };
 
 const PLUGS = [
-  { k: "Huspy.ai on WhatsApp", p: "Huspy already answers eligibility questions in text. The same three tools give that bot a phone line: one calculator, one rules file, one lead format, in two channels." },
+  { k: "Huspy.ai on WhatsApp", p: "Huspy already answers eligibility questions in text. The same tools give that bot a phone line: one calculator, one rules file, one lead format, in two channels." },
   { k: "Broker Portal", p: "book_callback writes a case a consultant can open: answers, stored calculation, transcript and summary. Pointing it at the portal's case API instead of this board is one adapter." },
   { k: "Client Vault", p: "A pre-qualified buyer is the right moment to send the document checklist. The lead already knows residency and employment type, so the list can be the right one." },
   { k: "Spain and Italy", p: "The limits live in one JSON file. A second rules file for Banco de España or Banca d'Italia guidance changes the numbers without touching the agent." },
@@ -39,7 +39,7 @@ export default async function Home() {
             <span className="tag glass">Inside one call</span>
             <Crane as="h2" text="The model listens. The tools answer." className="sec-title" />
             <p className="sec-copy">
-              Noor has three tools: <code>calculate_prequalification</code>, <code>explain_rule</code> and <code>book_callback</code>. Every amount it says comes back from
+              Noor has four tools: <code>calculate_prequalification</code>, <code>explain_rule</code>, <code>find_huspy_projects</code> and <code>book_callback</code>. Every amount it says comes back from
               the calculator. Before the calculator runs, the server checks that each number was actually said by the buyer, so the model can't fill a gap with a guess.
               A lead can only be booked from a calculation stored on the same call, and a call can only make one lead.
             </p>
@@ -49,7 +49,7 @@ export default async function Home() {
               <li><b>Rules fallback</b>: if every model is rate limited, a plain state machine finishes the call with the same tools.</li>
             </ul>
           </div>
-          <div className="trace plate" aria-label="Transcript and tool calls from a recorded call">
+          <div className="trace plate" data-lenis-prevent aria-label="Transcript and tool calls from a recorded call">
             <div className="trace-top"><span className="tag">{trace.label}</span><span className="mono small">{trace.model}</span></div>
             <ol>
               {trace.steps.map((s, i) => (
