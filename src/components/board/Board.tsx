@@ -153,8 +153,8 @@ export function Board() {
             )}
             {!!open.calculation.result.huspy_projects?.length && (
               <div className="huspy-projects">
-                <span className="mono small">Huspy projects within budget (off-plan, live):</span>
-                <ul>{open.calculation.result.huspy_projects.map((p) => <li key={p.url}><a href={p.url} target="_blank" rel="noreferrer">{p.name}</a> <span>{p.area} · from {aed(p.min_price)}{p.handover ? ` · handover ${p.handover}` : ""}</span></li>)}</ul>
+                <span className="mono small">Huspy off-plan projects at or under this price (50% down), live:</span>
+                <ul>{open.calculation.result.huspy_projects.map((p) => <li key={p.url}><a href={p.url} target="_blank" rel="noreferrer">{p.name}</a> <span>{p.area} · from {aed(p.min_price)}, {aed(p.down_payment)} down{p.handover ? ` · handover ${p.handover}` : ""}</span></li>)}</ul>
               </div>
             )}
             <h3>Transcript</h3>

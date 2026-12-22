@@ -38,6 +38,7 @@ export function CallConsole() {
   const audio = useRef<HTMLAudioElement | null>(null);
   const log = useRef<HTMLDivElement>(null);
   const callRef = useRef<string | null>(null);
+  const turnFor = useRef<string | null>(null);
   const state = useRef({ voiceOn, handsFree });
   state.current = { voiceOn, handsFree };
 
@@ -81,13 +82,16 @@ export function CallConsole() {
 
   const send = useCallback(async (utterance: string) => {
     const id = callRef.current;
-    if (!id || !utterance.trim()) return;
+    // One turn at a time per call: the server saves the whole conversation, so two at once would lose one.
+    if (!id || !utterance.trim() || turnFor.current === id) return;
+    turnFor.current = id;
     push({ role: "user", text: utterance.trim() });
     setPhase("thinking");
     setNotice(null);
     try {
       const res = await fetch(`/api/calls/${id}/turn`, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ text: utterance }) });
       const data = await res.json();
+      turnFor.current = null;
       if (!res.ok) { setNotice(data.error ?? "Something went wrong."); setPhase("idle"); return; }
       for (const ev of data.events as ToolEvent[]) {
         push({ role: "tool", event: ev });
@@ -99,6 +103,7 @@ export function CallConsole() {
       setPhase("idle");
       if (state.current.handsFree && state.current.voiceOn && !data.lead_id) void listen();
     } catch {
+      turnFor.current = null;
       setNotice("Network error. Try again.");
       setPhase("idle");
     }
@@ -122,17 +127,22 @@ export function CallConsole() {
   const startCall = useCallback(async (withMic: boolean) => {
     setPhase("starting");
     setEntries([]); setCalc(null); setLead(null); setNotice(null);
-    const res = await fetch("/api/calls", { method: "POST" });
-    const data = await res.json();
-    if (!res.ok) { setNotice(data.error ?? "Could not start a call."); setPhase("idle"); return; }
-    callRef.current = data.call_id;
-    setCallId(data.call_id);
-    setHandsFree(withMic);
-    state.current.handsFree = withMic;
-    push({ role: "assistant", text: data.greeting });
-    await speak(data.greeting);
-    setPhase("idle");
-    if (withMic) void listen();
+    try {
+      const res = await fetch("/api/calls", { method: "POST" });
+      const data = await res.json();
+      if (!res.ok) { setNotice(data.error ?? "Could not start a call."); setPhase("idle"); return; }
+      callRef.current = data.call_id;
+      setCallId(data.call_id);
+      setHandsFree(withMic);
+      state.current.handsFree = withMic;
+      push({ role: "assistant", text: data.greeting });
+      await speak(data.greeting);
+      setPhase("idle");
+      if (withMic) void listen();
+    } catch {
+      setNotice("Could not start a call. Try again.");
+      setPhase("idle");
+    }
   }, [speak, listen]);
 
   const endCall = () => {
@@ -209,7 +219,7 @@ export function CallConsole() {
           </div>
         )}
         {(notice || voice.error) && <p className="notice" role="status">{notice ?? voice.error}</p>}
-        <p className="fine">Public demo: the board is visible to everyone, so phone numbers are masked. Use a number you're happy to share.</p>
+        <p className="fine">This is a demo: nobody will actually call you back, and no lead is sent to Huspy. The board is public, so use a made-up number.</p>
       </section>
 
       <section className="log plate" aria-label="Transcript" aria-live="polite">
@@ -270,8 +280,8 @@ export function CallConsole() {
             )}
             {!!r.huspy_projects?.length && (
               <div className="huspy-projects">
-                <span className="mono small">Huspy projects within budget (off-plan, live):</span>
-                <ul>{r.huspy_projects.map((p) => <li key={p.url}><a href={p.url} target="_blank" rel="noreferrer">{p.name}</a> <span>{p.area} · from {aed(p.min_price)}{p.handover ? ` · handover ${p.handover}` : ""}</span></li>)}</ul>
+                <span className="mono small">Huspy off-plan projects at or under this price (50% down), live:</span>
+                <ul>{r.huspy_projects.map((p) => <li key={p.url}><a href={p.url} target="_blank" rel="noreferrer">{p.name}</a> <span>{p.area} · from {aed(p.min_price)}, {aed(p.down_payment)} down{p.handover ? ` · handover ${p.handover}` : ""}</span></li>)}</ul>
               </div>
             )}
             <ul className="answers">
@@ -288,6 +298,7 @@ export function CallConsole() {
         {lead && (
           <div className="booked">
             <span className="tag ink">Lead booked</span> <b className="mono">{lead}</b>
+            <span className="small">Demo booking: nobody will call.</span>
             <Slab href="/board" variant="gold">Open the broker board →</Slab>
           </div>
         )}
