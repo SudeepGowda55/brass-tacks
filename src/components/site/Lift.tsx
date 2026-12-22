@@ -39,6 +39,12 @@ export function LiftProvider({ children }: { children: ReactNode }) {
       .fromTo(el.querySelector(".lift-dest"), { y: 18, opacity: 0 }, { y: 0, opacity: 1, duration: 0.3, ease: "power2.out" }, 0.45);
   }, [pathname, router]);
 
+  // Once only: after a navigation the doors must open by animation, not jump.
+  useEffect(() => {
+    gsap.set(root.current!.querySelector(".lift-door.l"), { xPercent: -101 });
+    gsap.set(root.current!.querySelector(".lift-door.r"), { xPercent: 101 });
+  }, []);
+
   useEffect(() => {
     if (!moving.current) return;
     const el = root.current!;
@@ -49,8 +55,6 @@ export function LiftProvider({ children }: { children: ReactNode }) {
   }, [pathname]);
 
   useEffect(() => {
-    gsap.set(root.current!.querySelector(".lift-door.l"), { xPercent: -101 });
-    gsap.set(root.current!.querySelector(".lift-door.r"), { xPercent: 101 });
     // Intercept plain same-origin links so every navigation rides the lift. Capture phase, so this runs before
     // Next's <Link> handler (delegated at the React root) navigates on its own.
     const onClick = (e: MouseEvent) => {
