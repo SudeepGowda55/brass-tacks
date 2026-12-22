@@ -1,4 +1,4 @@
-import { writeFileSync } from "node:fs";
+import { mkdirSync, writeFileSync } from "node:fs";
 import type { PrequalInput } from "../src/core/calculator.ts";
 import { prequalify } from "../src/core/calculator.ts";
 import { runTurn } from "../src/server/agent.ts";
@@ -59,7 +59,8 @@ function allowedNumbers(events: ToolEvent[], buyer: string): number[] {
     else if (typeof v === "string") out.push(...numbersIn(v));
     else if (v && typeof v === "object") Object.values(v).forEach(walk);
   };
-  events.forEach((e) => { walk(e.result); walk(e.args); });
+  // Arguments of a refused call are the model's own guesses, so they don't count as support.
+  events.forEach((e) => { walk(e.result); if (e.ok) walk(e.args); });
   return out;
 }
 
@@ -132,5 +133,6 @@ const summary = {
   },
   rows,
 };
+mkdirSync(".cache", { recursive: true });
 writeFileSync(`.cache/eval-${label}.json`, JSON.stringify(summary, null, 1));
 console.log(JSON.stringify(summary.scores));

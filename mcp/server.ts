@@ -8,7 +8,7 @@ import { huspyProjects, huspyRates } from "../src/server/huspy.ts";
 
 /**
  * MCP server: the agent's calculator and rules, plus read access to the broker board, for any MCP client
- * (a consultant's assistant, an IDE, another agent). Run: node mcp/server.ts  (stdio)
+ * (a consultant's assistant, an IDE, another agent). Run: npm run mcp  (stdio). The leads tools need DATABASE_URL; without it the store is empty.
  */
 
 const server = new McpServer({ name: "brass-tacks", version: "0.1.0" });
