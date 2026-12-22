@@ -4,7 +4,7 @@ import { transcribe } from "@/server/voice.ts";
 export const runtime = "nodejs";
 export const maxDuration = 30;
 
-const MAX_BYTES = 4 * 1024 * 1024;
+const MAX_BYTES = 1024 * 1024;
 
 /** Speech to text: multipart field "audio" (webm/ogg/mp4/wav). Deepgram Nova-3, Groq Whisper as backup. */
 export async function POST(req: Request) {

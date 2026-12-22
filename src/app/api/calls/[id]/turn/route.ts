@@ -5,7 +5,7 @@ import { LlmError } from "@/server/llm.ts";
 import { getStore } from "@/server/store.ts";
 
 export const runtime = "nodejs";
-export const maxDuration = 30;
+export const maxDuration = 60;
 
 const body = z.object({ text: z.string().trim().min(1).max(600) });
 

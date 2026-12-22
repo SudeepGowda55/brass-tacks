@@ -75,7 +75,7 @@ async function callOnce(t: Target, messages: ChatMessage[], tools: ToolSpec[]): 
     method: "POST",
     headers: { Authorization: `Bearer ${t.key}`, "Content-Type": "application/json" },
     body: JSON.stringify(body),
-    signal: AbortSignal.timeout(t.provider === "bedrock" ? 25_000 : 15_000),
+    signal: AbortSignal.timeout(t.provider === "bedrock" ? 25_000 : 6_000),
   });
   if (!res.ok) {
     const text = await res.text();

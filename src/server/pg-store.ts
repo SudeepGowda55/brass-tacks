@@ -44,11 +44,10 @@ const iso = (v: unknown) => (v instanceof Date ? v.toISOString() : String(v));
 
 export class PgStore implements Store {
   private pool: pg.Pool;
-  private ready: Promise<void>;
+  private ready?: Promise<void>;
 
   constructor(connectionString: string) {
     this.pool = new pg.Pool({ connectionString, max: 3, idleTimeoutMillis: 10_000 });
-    this.ready = this.migrate();
   }
 
   private async migrate() {
@@ -70,7 +69,8 @@ export class PgStore implements Store {
   }
 
   private async q<T extends pg.QueryResultRow = pg.QueryResultRow>(sql: string, params: unknown[] = []) {
-    await this.ready;
+    // A failed first connection is retried on the next query instead of breaking this instance for good.
+    await (this.ready ??= this.migrate().catch((e) => { this.ready = undefined; throw e; }));
     return this.pool.query<T>(sql, params);
   }
 
