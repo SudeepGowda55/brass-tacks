@@ -14,5 +14,5 @@ export async function PATCH(req: Request, { params }: { params: Promise<{ id: st
   const parsed = body.safeParse(await req.json().catch(() => null));
   if (!parsed.success) return fail(400, `status must be one of ${LEAD_STATUSES.join(", ")}`);
   const lead = await getStore().updateLeadStatus((await params).id, parsed.data.status);
-  return lead ? json({ lead }) : fail(404, "unknown lead");
+  return lead ? json({ id: lead.id, status: lead.status }) : fail(404, "unknown lead");
 }
