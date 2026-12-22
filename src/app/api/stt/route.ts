@@ -6,7 +6,7 @@ export const maxDuration = 30;
 
 const MAX_BYTES = 1024 * 1024;
 
-/** Speech to text: multipart field "audio" (webm/ogg/mp4/wav). Deepgram Nova-3, Groq Whisper as backup. */
+/** Speech to text: multipart field "audio" (webm/ogg/mp4/wav). Deepgram Nova-3. */
 export async function POST(req: Request) {
   const limited = await rateLimited(req, "stt");
   if (limited) return limited;

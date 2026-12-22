@@ -1,33 +1,8 @@
 import { toSpeech } from "../core/speech.ts";
 
-// Domain words passed to Whisper as a prompt, so it spells them the way the agent expects.
-const STT_PROMPT = "UAE mortgage call with Huspy. Huspy projects, AED, dirhams, expat, UAE national, non-resident, salaried, self-employed, off-plan, Dubai Marina, Dubai Hills, JVC, 2.2 million, 35,000 a month.";
+export interface Transcript { text: string; ms: number; provider: "deepgram" }
 
-export interface Transcript { text: string; ms: number; provider: "groq" | "deepgram" }
-
-async function groqTranscribe(audio: Blob): Promise<Transcript> {
-  const key = process.env.GROQ_API_KEY;
-  if (!key) throw new Error("GROQ_API_KEY is not set");
-  const started = Date.now();
-  const form = new FormData();
-  form.append("file", audio, "speech.webm");
-  form.append("model", "whisper-large-v3-turbo");
-  form.append("language", "en");
-  form.append("prompt", STT_PROMPT);
-  form.append("response_format", "json");
-  form.append("temperature", "0");
-  const res = await fetch("https://api.groq.com/openai/v1/audio/transcriptions", {
-    method: "POST",
-    headers: { Authorization: `Bearer ${key}` },
-    body: form,
-    signal: AbortSignal.timeout(12_000),
-  });
-  if (!res.ok) throw new Error(`whisper ${res.status}: ${(await res.text()).slice(0, 200)}`);
-  const data = await res.json();
-  return { text: String(data.text ?? "").trim(), ms: Date.now() - started, provider: "groq" };
-}
-
-// Words Deepgram should favour (its keyterm prompting), mirroring the Whisper prompt.
+// Words Deepgram should favour (its keyterm prompting).
 const KEYTERMS = ["Huspy", "AED", "dirhams", "off-plan", "expat", "salaried", "self-employed", "non-resident", "Dubai Hills", "JVC"];
 
 async function deepgramTranscribe(audio: Blob): Promise<Transcript> {
@@ -47,16 +22,14 @@ async function deepgramTranscribe(audio: Blob): Promise<Transcript> {
   return { text: String(data.results?.channels?.[0]?.alternatives?.[0]?.transcript ?? "").trim(), ms: Date.now() - started, provider: "deepgram" };
 }
 
-/** Deepgram Nova-3 first; Groq Whisper when Deepgram errors, times out or isn't configured. */
+/** Deepgram Nova-3, with one retry when it errors or times out. */
 export async function transcribe(audio: Blob): Promise<Transcript> {
-  if (process.env.DEEPGRAM_API_KEY) {
-    try {
-      return await deepgramTranscribe(audio);
-    } catch (e) {
-      console.warn(`[stt] Deepgram failed, using Groq Whisper: ${(e as Error).message.slice(0, 120)}`);
-    }
+  try {
+    return await deepgramTranscribe(audio);
+  } catch (e) {
+    console.warn(`[stt] Deepgram failed, trying once more: ${(e as Error).message.slice(0, 120)}`);
+    return deepgramTranscribe(audio);
   }
-  return groqTranscribe(audio);
 }
 
 /** Fish Audio first, Deepgram Aura if Fish fails; null means "use the browser's voice". Numbers are spoken as words. */

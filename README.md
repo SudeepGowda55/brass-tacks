@@ -14,7 +14,7 @@ https://github.com/user-attachments/assets/5fb47731-d6c2-4c7b-9d1b-d8fd6551f2c8
 
 | | |
 |---|---|
-| **Talk** | Speak in the browser or type. Speech-to-text is Deepgram Nova-3 (Groq Whisper as backup), the agent is an open model on Groq with tool calling, and the voice is Fish Audio (Deepgram Aura, then the browser's own voice, if it fails). |
+| **Talk** | Speak in the browser or type. Speech-to-text is Deepgram Nova-3, the agent is an open model on Groq with tool calling, and the voice is Fish Audio (Deepgram Aura, then the browser's own voice, if it fails). |
 | **Calculate** | `calculate_prequalification` returns the maximum loan, down payment, monthly payment and debt burden ratio at a stress rate, from one JSON rules file (CBUAE LTV bands, 50% DBR, 25-year tenor, 7x/8x income cap). The model reads the numbers back; it never computes them. |
 | **Check** | Before the calculator runs, the server checks that income, debts, price, age and term each appear in what the buyer actually said. A number the model filled in by itself is refused, and the agent has to ask. |
 | **Live Huspy data** | Every calculation runs at the rate Huspy's own calculator shows (read from huspy.com), is checked side by side against Huspy's affordability calculator for the same buyer, and comes with the Huspy projects at or under the buyer's price, each with its 50% off-plan down payment. Noor can name them on the call (`find_huspy_projects`). |
@@ -25,7 +25,7 @@ https://github.com/user-attachments/assets/5fb47731-d6c2-4c7b-9d1b-d8fd6551f2c8
 
 ```
 browser (mic or keyboard)
-  ├─ POST /api/stt ............ Deepgram Nova-3 (Groq Whisper backup)
+  ├─ POST /api/stt ............ Deepgram Nova-3
   ├─ POST /api/calls/:id/turn . agent loop (server-side)
   │     ├─ model: Groq gpt-oss-20b → gpt-oss-120b → qwen3.8-27b → Kimi K3.1 on Bedrock (falls through on 429/5xx)
   │     ├─ tools: calculate_prequalification · explain_rule · find_huspy_projects · book_callback

@@ -69,7 +69,7 @@ export default function RulesPage() {
           <pre className="code plate mono">{`POST /api/calls                 start a call → { call_id, greeting }
 POST /api/calls/:id/turn        { text } → { reply, events[], lead_id }
 GET  /api/calls/:id             transcript
-POST /api/stt                   multipart audio → { text }   (Deepgram, Whisper backup)
+POST /api/stt                   multipart audio → { text }   (Deepgram)
 POST /api/tts                   { text } → audio/mpeg        (Fish Audio)
 POST /api/prequalify            calculator only, no model
 GET  /api/rules                 the rules file
