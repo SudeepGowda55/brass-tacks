@@ -2,9 +2,11 @@
 
 **Mortgage pre-qualification by voice, with exact maths.** A home buyer talks to Noor, a voice agent that asks the first-call questions, runs an exact calculator under the UAE Central Bank mortgage rules, books a consultant callback and drops a complete lead on a broker board. The model talks; the code does the maths.
 
-Live: https://brass-tacks.sudeepgowda.tech · Call it: https://brass-tacks.sudeepgowda.tech/call · Broker board: https://brass-tacks.sudeepgowda.tech/board
+Live: https://brass-tacks.sudeepgowda.tech · Call it: https://brass-tacks.sudeepgowda.tech/call · Broker board: https://brass-tacks.sudeepgowda.tech/board · Walkthrough on YouTube: https://youtu.be/WUvP7nOQAxM · Launch clip: https://youtu.be/8NOgOApCJZU
 
 Every UAE mortgage starts with the same questions: residency, income, debts, price, first home or not, ready or off-plan, age, term. A consultant asks them on the first call, often after hours of waiting for a callback, and a buyer who calls at 11 pm gets nobody. Brass Tacks answers that call, gets to the numbers in a few minutes, and hands the consultant a case instead of a phone number.
+
+https://github.com/user-attachments/assets/5fb47731-d6c2-4c7b-9d1b-d8fd6551f2c8
 
 > Independent prototype, not affiliated with Huspy. It runs on Huspy's public website data, read live the same way huspy.com reads it for any visitor: the mortgage rates its calculator shows, its affordability calculator (as a cross-check on every result) and its published UAE projects. Nothing is written to Huspy: no leads are sent to its systems and no login is used. Every lead on the board comes from a real call made on this site.
 
