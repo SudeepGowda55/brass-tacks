@@ -208,7 +208,7 @@ function Ground() {
         blur={[400, 120]}
         resolution={512}
         mixBlur={1}
-        mixStrength={2.2}
+        mixStrength={1}
         roughness={0.85}
         depthScale={0.8}
         minDepthThreshold={0.4}
