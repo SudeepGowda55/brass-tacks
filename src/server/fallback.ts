@@ -2,7 +2,7 @@ import type { PrequalInput } from "../core/calculator.ts";
 import { numbersSaid } from "../core/grounding.ts";
 import type { Residency } from "../core/rules.ts";
 import { runTool, type CallContext, type ToolEvent } from "./tools.ts";
-import type { ChatMessage, Store } from "./types.ts";
+import type { ChatMessage, Store, StoredResult } from "./types.ts";
 
 /**
  * Rules-only fallback for when every language model is rate limited. It runs the same conversation with fixed
@@ -47,7 +47,7 @@ export function slotsAsked(text: string): Array<Slot | "name" | "phone" | "time"
   return asked;
 }
 
-const PHONE = /(?:\+\d{1,3}[\s-]?)?\b0?\d{2}[\s-]?\d{3}[\s-]?\d{4}\b/;
+const PHONE = /\+?\d(?:[\s().-]*\d){8,14}/;
 
 /**
  * Reads amounts clause by clause, so "40,000 a month, 2,000 a month on a card" fills income and debts,
@@ -148,7 +148,9 @@ export function stateOf(messages: ChatMessage[]): FallbackState {
     if (/\b(second|third|investment|another) (home|property|apartment)\b|already own/i.test(u)) s.slots.is_first_home = false;
     else if (/\bfirst (home|property|apartment|place)\b/i.test(u)) s.slots.is_first_home = true;
 
-    readNumbers(u, asked, s.slots);
+    // An answer to "what name / phone number?" is not an amount, unless the buyer says it is a correction.
+    const contactOnly = asked.length > 0 && asked.every((a) => a === "name" || a === "phone");
+    if (!contactOnly || /million|\d\s*k\b|price|income|salary|earn|debt|loan|years/i.test(u)) readNumbers(u, asked, s.slots);
     if (asked.length === 1 && asked[0] === "is_first_home" && s.slots.is_first_home === undefined) s.slots.is_first_home = YES.test(u) && !NO.test(u);
     if (s.calcId && (asked.includes("callback") || (s.callbackOffered && s.consent === undefined))) {
       if (YES.test(u)) s.consent = true;
@@ -185,11 +187,13 @@ function summaryOf(input: PrequalInput, r: Record<string, unknown>): string {
     `Verdict ${String(r.verdict).replace(/_/g, " ")}, max loan ${aed(Number(r.max_loan))}. (Captured by the rules fallback.)`;
 }
 
-export function resultSentence(r: Record<string, number | string>, askedTerm?: number): string {
+export function resultSentence(r: StoredResult, askedTerm?: number): string {
   const term = askedTerm && Number(r.term_years) < askedTerm && Number(r.term_years) > 0
     ? `Because of the age limit, the longest term is ${r.term_years} years. `
     : "";
-  const head = r.verdict === "not_eligible"
+  const tooOld = r.term_years === 0 ? r.notes.find((n) => n.rule_id === "tenor") : undefined;
+  const head = tooOld ? `Right now no mortgage fits. ${tooOld.text}`
+    : r.verdict === "not_eligible"
     ? `Right now no mortgage fits: existing debts already take ${r.dbr_percent}% of income, and the limit is ${r.dbr_limit_percent}%.`
     : `You could borrow up to ${aed(Number(r.max_loan))}, with a down payment of ${aed(Number(r.down_payment))} and a monthly payment of about ${aed(Number(r.monthly_payment))} at ${r.rate_percent}%, ${String(r.rate_label).replace(/^Huspy /, "Huspy's ")} rate. ` +
       `At the stress-test rate your debt burden would be ${r.dbr_percent}%, against the ${r.dbr_limit_percent}% limit.`;
@@ -225,7 +229,7 @@ export async function fallbackTurn(store: Store, callId: string, history: ChatMe
   if (changed) {
     const ev = await tool("calculate_prequalification", input);
     if (!ev.ok) return say(`Sorry, I need to check one thing. ${String((ev.result as { error: string }).error).split(":")[0]}. ${QUESTIONS.monthly_income}`);
-    return say(resultSentence(ev.result as Record<string, number | string>, input.term_years));
+    return say(resultSentence(ev.result as StoredResult, input.term_years));
   }
 
   if (s.consent === undefined) return say("Would you like a free callback from a mortgage consultant?");
