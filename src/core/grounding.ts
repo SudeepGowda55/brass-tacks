@@ -34,8 +34,7 @@ export function numbersSaid(text: string): number[] {
   for (const m of text.matchAll(re)) {
     const base = Number(m[1].replace(/,/g, ""));
     if (!Number.isFinite(base)) continue;
-    out.push(base);
-    if (m[2]) out.push(base * SCALES[m[2].toLowerCase()]);
+    out.push(m[2] ? base * SCALES[m[2].toLowerCase()] : base);
   }
   if (/\bhalf a million\b/i.test(text)) out.push(500_000);
   return [...out, ...wordsToNumbers(text)];

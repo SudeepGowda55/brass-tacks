@@ -9,9 +9,9 @@ import type { Store, StoredResult } from "./types.ts";
 export const prequalSchema = z.object({
   residency: z.enum(["uae_national", "expat_resident", "non_resident"]),
   employment: z.enum(["salaried", "self_employed"]).default("salaried"),
-  monthly_income: z.number().positive().describe("Gross monthly income in AED"),
-  monthly_debts: z.number().min(0).describe("Existing monthly debt payments in AED, 0 if none"),
-  property_price: z.number().positive().describe("Property price in AED"),
+  monthly_income: z.number().positive().max(10_000_000).describe("Gross monthly income in AED"),
+  monthly_debts: z.number().min(0).max(10_000_000).describe("Existing monthly debt payments in AED, 0 if none"),
+  property_price: z.number().positive().max(1_000_000_000).describe("Property price in AED"),
   is_first_home: z.boolean(),
   is_off_plan: z.boolean(),
   age: z.number().int().min(18).max(90),
@@ -116,6 +116,9 @@ export interface CallContext {
   agentText: string;
 }
 
+// Wide on purpose: a buyer who answers the debts question with a plain "No" must not be refused.
+const DENIES_DEBTS = /\b(no|not|nope|nah|none|nothing|nil|zero|0|never|without|(?:do|have)n['’]?t|debt[- ]free|paid off)\b/i;
+
 /** Runs one tool call for a call. Every number the agent can say comes out of here. */
 export async function runTool(store: Store, callId: string, name: string, rawArgs: string, ctx: CallContext): Promise<ToolEvent> {
   let args: unknown;
@@ -136,7 +139,7 @@ export async function runTool(store: Store, callId: string, name: string, rawArg
     }
     const { monthly_income, monthly_debts, property_price, age, term_years } = parsed.data;
     const missing = ungroundedFields({ monthly_income, monthly_debts, property_price, age, term_years }, ctx.buyerText, {
-      monthly_debts: [0],
+      monthly_debts: DENIES_DEBTS.test(ctx.buyerText) ? [0] : [],
       term_years: numbersSaid(ctx.agentText),
     });
     if (missing.length) {
