@@ -16,7 +16,7 @@ const n5 = at((e) => e.type === "narr" && e.i === 5), n5e = at((e) => e.type ===
 const FR = {
   1: span(ready + 300, ready + 4500, 90),
   2: span(buyers[3].t - 500, resultReply.t + 4000, 144),
-  3: span(n4 + 5500, n4e, 108),
+  3: span(n4 + 4200, n4 + 9500, 108),
   4: span(n5 + 200, n5e - 2000, 90),
 };
 const root = path.join(os.homedir(), "Library/Caches/ms-playwright");
